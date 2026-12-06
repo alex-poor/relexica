@@ -1,0 +1,10 @@
+Polish word list.
+Authority (validity): SJP.PL "wersja do gier słownych" — the forms allowed in
+Polish word games — https://sjp.pl/slownik/growy/ . Licence: GPL-2 and
+CC-BY-4.0; used here under CC-BY-4.0 (compatible with this app's GPL-3.0).
+Common-word pool: hermitdave/FrequencyWords pl_50k (MIT).
+
+Build: the FrequencyWords top-50k intersected with the SJP.PL game list, then
+reduced to lowercase words of length 3-9 over the Polish alphabet
+(a ą b c ć d e ę f g h i j k l ł m n ń o ó p r s ś t u w y z ź ż), sorted.
+This keeps accepted words both common and game-legal.

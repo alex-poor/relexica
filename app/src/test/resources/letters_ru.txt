@@ -1,0 +1,44 @@
+#
+# These numbers represent the frequency of each character in the dictionary.
+#
+# When a letter is found in a word:
+#  - If once, the 1st probability is incremented by 1.
+#  - If twice, the 1st probability is incremented by 2, and the 2nd probability by 1, etc.
+#
+# When generating 100 4x4 boards, the following number of words were observed:
+#   Min: 6, mean: 41, max: 149, stddev: 22
+#
+
+а 15695 3420 317 10
+б 3932 82 1
+в 7930 480 8
+г 3052 40
+д 6630 219
+е 13893 3022 329 16
+ж 2406 17 1
+з 4205 105
+и 13318 2256 190 5
+й 2996 60
+к 7614 610 1
+л 10084 687 2
+м 6548 427 6
+н 10537 1266 77
+о 15995 3774 452 29
+п 7682 389
+р 11515 621 16
+с 10179 1083 48
+т 12303 1516 44 1
+у 7328 451 11 1
+ф 637 15
+х 2003 21
+ц 1131 12
+ч 2860 19
+ш 2457 32
+щ 748 31
+ъ 129
+ы 4487 124
+ь 4459 28
+э 201
+ю 2030 40
+я 4316 284 9
+ё 689

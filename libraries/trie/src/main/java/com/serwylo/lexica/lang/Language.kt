@@ -123,6 +123,19 @@ abstract class Language {
         val allLanguages: Map<String, Language> = mapOf(
                 "en_US" to EnglishUS(),
                 "en_GB" to EnglishGB(),
+                "ca" to Catalan(),
+                "de_DE" to GermanDe(),
+                "eo" to Esperanto(),
+                "es" to Spanish(),
+                "fr_FR" to French(),
+                "hr_HR" to Croatian(),
+                "hu" to Hungarian(),
+                "it" to Italian(),
+                "nl" to Dutch(),
+                "pl" to Polish(),
+                "ru" to Russian(),
+                "sv" to Swedish(),
+                "tr" to Turkish(),
                 // "en_collins" to EnglishCollins(),  // future: licensed Collins (CSW) list
         )
 

@@ -1,0 +1,6 @@
+sv word list.
+Authority (final say on validity / disputes): Svenska Akademien — SAOL (DSSO data) — https://svenska.se
+Validity data: Hunspell dictionary via wooorm/dictionaries. Licence: LGPL-3.0
+  (used here under its GPL-3.0-compatible option).
+Common-word pool: hermitdave/FrequencyWords sv_50k (MIT), validated against the Hunspell dictionary.
+Build: FrequencyWords top-50k kept only where accepted by the Hunspell dictionary, then reduced to lowercase words of length 3-9 over the language's scored alphabet, deduplicated and sorted.
