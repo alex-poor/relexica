@@ -1,7 +1,8 @@
 # Relexica — modernisation plan
 
-A modern, native **English-only** Android rebuild of [Lexica](https://github.com/lexica/lexica),
-forked from upstream at commit `4a71963`.
+A modern, native **English-first** Android rebuild of [Lexica](https://github.com/lexica/lexica),
+forked from upstream at commit `4a71963`. English ships first; other languages are included
+where an **authoritative, freely-licensed** word list exists (see `docs/WORD_LISTS.md`).
 
 **Licence:** GPL‑3.0 (inherited from upstream and retained — see `GPL-3` / `LICENSES`).
 Original authors: Rev. Johnny Healey (Lexic), Peter Serwylo (Lexica). This fork keeps the
@@ -26,8 +27,9 @@ full upstream git history and copyright notices as GPLv3 requires.
 | `libraries/language-analysis` | Generates letter-probability tables | **Keep** — re-run for the new English list |
 | `app/` | Activities/UI (Java + Kotlin) | **Modernise incrementally** |
 
-**Strip for English-only:** non-English files in `assets/dictionaries/` (keep/replace
-`en_GB`, `en_US`), non-English `Language` subclasses, and the Weblate/translation infra.
+**Strip to English first:** removed non-English `Language` subclasses, dictionaries and tries
+(kept `en_GB`, `en_US`) — done in commit `8659a78`, recoverable from git history. Languages
+with an authoritative free list are re-added selectively, not wholesale.
 
 ## Android fixes (the "unusable" breakage)
 - **#411 settings crash** — `ActivityNotFoundException` on implicit intent
@@ -36,7 +38,13 @@ full upstream git history and copyright notices as GPLv3 requires.
 - **#419** — lifecycle/memory leaks; cleanup, non-blocking.
 - Baseline: `minSdk 21`, `compileSdk`/`targetSdk 35`.
 
-## English word list (the "official list" goal)
+## Word lists (the "official list" goal)
+
+Policy and the add-a-list procedure live in `docs/WORD_LISTS.md`. Inclusion bar:
+**authoritative + freely redistributable**. Confirmed candidates so far: English (SCOWL/12dicts),
+Polish (sjp.pl, GPLv3-compatible). A later research pass enumerates other qualifying languages.
+
+
 Upstream English is **GNU Aspell `en_GB`/`en_US`** — a *spellcheck* list, root cause of
 word-quality complaints (#58, #180, #313). Plan:
 - Replace with a **game-tuned open list**: **ENABLE** (public domain) or **SCOWL/12dicts**
@@ -61,6 +69,7 @@ word-quality complaints (#58, #180, #313). Plan:
 6. UI modernisation + Lexicle mode, informed by web-lexica.
 
 ## Open decisions
-- Word-list source: **ENABLE vs SCOWL/12dicts** (and which size tier).
+- English word list: SCOWL/12dicts chosen — still to pick the **size tier** (difficulty).
+- Which additional languages have an authoritative free list (research pass).
 - UI strategy: incremental XML modernisation vs. Jetpack Compose rewrite.
 - Package id / branding (upstream is `com.serwylo.lexica`).
