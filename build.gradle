@@ -45,31 +45,12 @@ tasks.register('buildTrieLib', GradleBuild) {
 
 tasks.register('buildDictionaries')
 
+// Relexica is English-only. Each entry is a selectable word list (see
+// Language.allLanguages and docs/WORD_LISTS.md). Add a licensed list like Collins
+// here alongside its dictionary source to have it built and bundled.
 def languages = [
-  "br_no_diacritics",
-  "ca",
-  "de_DE",
-  "de_DE_no_diacritics",
   "en_US",
   "en_GB",
-  "es",
-  "es_solo_enne",
-  "fa",
-  "fi",
-  "fr_FR",
-  "fr_FR_no_diacritics",
-  "hu",
-  "hr_HR",
-  "it",
-  "ja",
-  "nl",
-  "pl",
-  "pt_BR",
-  "pt_BR_no_diacritics",
-  "ru",
-  "ru_extended",
-  "tr",
-  "uk",
 ]
 languages.each { lang ->
 
