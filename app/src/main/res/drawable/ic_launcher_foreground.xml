@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Forkable mark: node + stem, two tines (orange = company, blue = commons).
+         Scaled into the adaptive-icon safe zone. -->
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.74"
+        android:scaleY="0.74">
+        <path
+            android:pathData="M55.97,41.03 L64,32 H82"
+            android:strokeColor="#F26B1D"
+            android:strokeWidth="12"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M55.97,58.97 L64,68 H82"
+            android:strokeColor="#1F6FD6"
+            android:strokeWidth="12"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M18,50 H36"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="12"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M39,50 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6"
+            android:fillColor="#00000000" />
+    </group>
+</vector>
