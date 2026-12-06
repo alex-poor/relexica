@@ -64,6 +64,11 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         toolbar.setNavigationOnClickListener(v -> navigateToHome());
 
+        // Edge-to-edge (Android 15+): keep the toolbar below the status bar and the board above
+        // the navigation bar.
+        WindowInsetsHelper.padTop(toolbar);
+        WindowInsetsHelper.padBottom(gameWrapper);
+
         if (savedInstanceState != null) {
             try {
                 restoreGame(savedInstanceState);

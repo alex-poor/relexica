@@ -26,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.serwylo.lexica.GameSaverTransient
 import com.serwylo.lexica.R
 import com.serwylo.lexica.ThemeManager
+import com.serwylo.lexica.WindowInsetsHelper
 import com.serwylo.lexica.databinding.ScoreBinding
 import com.serwylo.lexica.game.Game
 import com.serwylo.lexica.share.SharedGameData
@@ -78,6 +79,10 @@ class ScoreActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener {
             finish()
         }
+
+        // Edge-to-edge (Android 15+): toolbar below the status bar, tabs above the nav bar.
+        WindowInsetsHelper.padTop(binding.toolbar)
+        WindowInsetsHelper.padBottom(binding.buttonWrapperTop)
     }
 
     private fun initialiseGame(savedInstanceState: Bundle?): Game {
