@@ -108,6 +108,10 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
                         ? new Game(this, gameMode, language, board)
                         : Game.generateGame(this, gameMode, language);
 
+                    if (getIntent().getBooleanExtra("multiplayer", false) && board != null) {
+                        android.util.Log.i("Relexica", "multiplayer board: " + java.util.Arrays.toString(board));
+                    }
+
                     setupGameView(game);
                     break;
             }

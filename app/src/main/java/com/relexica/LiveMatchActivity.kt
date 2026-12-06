@@ -1,5 +1,7 @@
 package com.relexica
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -32,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,15 +48,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.relexica.net.LiveMatch
+import com.relexica.db.GameModeRepository
+import com.relexica.game.Game
+import com.relexica.net.MatchManager
 import com.relexica.net.PlayerIdentity
 import com.relexica.net.RelexicaNet
+import com.relexica.share.SharedGameData
 import com.relexica.ui.theme.RelexicaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Live p2p multiplayer lobby (M7). Step 1: identity + presence — host or join a
- * match by code and see who else is connected, live, with a name and a flag
- * imputed from each player's locale. Board, scoring and results come later.
+ * Live p2p multiplayer lobby (M7). Host or join a match by code, see who's
+ * connected, and (host) start a shared-board match — both devices launch the
+ * same board. Scoring HUD and results come next.
  */
 class LiveMatchActivity : AppCompatActivity() {
 
@@ -74,19 +83,43 @@ class LiveMatchActivity : AppCompatActivity() {
 private fun LiveMatchScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val match = remember { LiveMatch(scope) }
-    val status by match.status.collectAsState()
-    val peers by match.peers.collectAsState()
+    val status by MatchManager.status.collectAsState()
+    val peers by MatchManager.peers.collectAsState()
+    val start by MatchManager.start.collectAsState()
 
     var name by remember { mutableStateOf(PlayerIdentity.name(ctx)) }
     var code by remember { mutableStateOf("") }
+    var isHost by remember { mutableStateOf(false) }
     val myRegion = remember { PlayerIdentity.region() }
+    // True once we launch the game, so leaving the lobby composition doesn't tear
+    // the match down from under the game screen.
+    var launching by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) { onDispose { match.leave() } }
+    DisposableEffect(Unit) {
+        onDispose { if (!launching) MatchManager.leave() }
+    }
 
-    fun start(matchCode: String) {
-        PlayerIdentity.setName(ctx, name)
-        match.join(matchCode, name.trim(), myRegion)
+    // When a start is signalled (host local, or received), launch the shared board.
+    LaunchedEffect(start) {
+        val s = start ?: return@LaunchedEffect
+        launching = true
+        withContext(Dispatchers.IO) {
+            try {
+                val data = SharedGameData.parseGame(Uri.parse(s.dataUri))
+                val gameMode = GameModeRepository(ctx.applicationContext).ensureRulesExist(data)
+                val intent = Intent("com.relexica.action.NEW_GAME").apply {
+                    putExtra("gameMode", gameMode)
+                    putExtra("lang", data.language.name)
+                    putExtra("board", data.board.toTypedArray())
+                    putExtra("multiplayer", true)
+                    putExtra("matchStartAt", s.startAt)
+                }
+                withContext(Dispatchers.Main) { ctx.startActivity(intent) }
+            } catch (e: Exception) {
+                launching = false
+            }
+        }
+        MatchManager.clearStart()
     }
 
     Scaffold(
@@ -113,21 +146,27 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
             }
 
             when (status) {
-                LiveMatch.Status.IDLE, LiveMatch.Status.FAILED -> SetupView(
+                MatchManager.Status.IDLE, MatchManager.Status.FAILED -> SetupView(
                     name = name,
                     onName = { name = it },
                     code = code,
                     onCode = { code = it },
-                    failed = status == LiveMatch.Status.FAILED,
+                    failed = status == MatchManager.Status.FAILED,
                     onHost = {
+                        PlayerIdentity.setName(ctx, name)
+                        isHost = true
                         val c = randomCode()
                         code = c
-                        start(c)
+                        MatchManager.join(c, name.trim(), myRegion)
                     },
-                    onJoin = { start(code.trim().uppercase()) },
+                    onJoin = {
+                        PlayerIdentity.setName(ctx, name)
+                        isHost = false
+                        MatchManager.join(code.trim().uppercase(), name.trim(), myRegion)
+                    },
                 )
 
-                LiveMatch.Status.CONNECTING -> Column(
+                MatchManager.Status.CONNECTING -> Column(
                     Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -137,15 +176,35 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
                     Text("Connecting…")
                 }
 
-                LiveMatch.Status.CONNECTED -> LobbyView(
+                MatchManager.Status.CONNECTED -> LobbyView(
                     code = code,
                     myName = name,
-                    myId = match.myId.orEmpty(),
+                    myId = MatchManager.myId.orEmpty(),
                     myCc = myRegion,
                     peers = peers,
-                    onLeave = { match.leave() },
+                    isHost = isHost,
+                    onStart = { scope.launch { hostStartMatch(ctx) } },
+                    onLeave = { MatchManager.leave() },
                 )
             }
+        }
+    }
+}
+
+/** Host: generate a board for the current game mode and broadcast the start. */
+private suspend fun hostStartMatch(ctx: android.content.Context) {
+    withContext(Dispatchers.IO) {
+        try {
+            val language = Util().getSelectedLanguageOrDefault(ctx)
+            val gameMode = GameModeRepository(ctx.applicationContext).loadCurrentGameMode() ?: return@withContext
+            val game = Game.generateGame(ctx, gameMode, language)
+            val board = (0 until game.board.size).map { game.board.elementAt(it) }
+            val uri = SharedGameData(board, language, gameMode, SharedGameData.Type.MULTIPLAYER)
+                .serialize(SharedGameData.Platform.ANDROID)
+                .toString()
+            MatchManager.hostStart(uri)
+        } catch (e: Exception) {
+            // Leave the lobby as-is; the host can retry.
         }
     }
 }
@@ -160,7 +219,7 @@ private fun SetupView(
     onHost: () -> Unit,
     onJoin: () -> Unit,
 ) {
-    Text("Play a live match with friends on the same Wi-Fi or over the internet.")
+    Text("Play a live match with friends on the same Wi-Fi.")
     Spacer(Modifier.height(16.dp))
     OutlinedTextField(
         value = name,
@@ -192,7 +251,9 @@ private fun LobbyView(
     myName: String,
     myId: String,
     myCc: String,
-    peers: List<LiveMatch.Peer>,
+    peers: List<MatchManager.Peer>,
+    isHost: Boolean,
+    onStart: () -> Unit,
     onLeave: () -> Unit,
 ) {
     Text("Match code", style = MaterialTheme.typography.labelMedium)
@@ -208,14 +269,17 @@ private fun LobbyView(
     LazyColumn(Modifier.fillMaxWidth()) {
         items(peers) { p -> PlayerRow(id = p.id, name = p.name, cc = p.cc) }
     }
-    if (peers.isEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Waiting for players to join with code $code…",
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    Spacer(Modifier.height(16.dp))
+    if (isHost) {
+        Button(onClick = onStart, enabled = peers.isNotEmpty()) { Text("Start match") }
+        if (peers.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Waiting for a player to join with code $code…", style = MaterialTheme.typography.bodyMedium)
+        }
+    } else {
+        Text("Waiting for the host to start…", style = MaterialTheme.typography.bodyMedium)
     }
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(16.dp))
     Button(onClick = onLeave) { Text("Leave") }
 }
 
