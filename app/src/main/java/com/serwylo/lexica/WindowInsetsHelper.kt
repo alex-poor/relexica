@@ -31,4 +31,24 @@ object WindowInsetsHelper {
             insets
         }
     }
+
+    /**
+     * For the game board: keep it clear of the left/right system-gesture zones (the back-gesture
+     * strips in gesture navigation) so dragging across edge-column tiles isn't hijacked as a back
+     * swipe — a long-standing problem on edge-to-edge devices. Adaptive: the gesture insets are
+     * zero with 3-button navigation, so the board stays full-width there.
+     */
+    @JvmStatic
+    fun padBoard(view: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
+            v.updatePadding(
+                left = gestures.left,
+                right = gestures.right,
+                bottom = maxOf(bars.bottom, gestures.bottom),
+            )
+            insets
+        }
+    }
 }

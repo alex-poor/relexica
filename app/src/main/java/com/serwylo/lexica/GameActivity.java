@@ -67,7 +67,7 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
         // Edge-to-edge (Android 15+): keep the toolbar below the status bar and the board above
         // the navigation bar.
         WindowInsetsHelper.padTop(toolbar);
-        WindowInsetsHelper.padBottom(gameWrapper);
+        WindowInsetsHelper.padBoard(gameWrapper);
 
         if (savedInstanceState != null) {
             try {
