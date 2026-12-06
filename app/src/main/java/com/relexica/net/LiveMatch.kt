@@ -127,11 +127,11 @@ class LiveMatch(private val scope: CoroutineScope) {
 
     companion object {
         const val ID_LEN = 8
-        // Heartbeat often; tolerate long gaps before dropping a peer. Gossip
-        // delivery to the host can be intermittent until the mesh converges
-        // (see docs/MULTIPLAYER_DESIGN.md), so a short timeout makes peers flicker.
+        // Heartbeats now arrive reliably over the direct connection, so a peer
+        // that goes quiet for a few seconds really is gone. A short timeout gives
+        // snappy "left the match" detection while tolerating brief blips.
         private const val HELLO_INTERVAL_MS = 1_000L
         private const val POLL_INTERVAL_MS = 500L
-        private const val PEER_TIMEOUT_MS = 30_000L
+        private const val PEER_TIMEOUT_MS = 8_000L
     }
 }

@@ -14,9 +14,10 @@ jni = "0.21"
 # Hands Android's Context to the iroh stack (ConnectivityManager); without it the
 # network stack panics on Android. See initAndroid in lib.rs.
 ndk-context = "0.1.1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "io-util", "sync"] }
 futures-util = "0.3"
 anyhow = "1"
+serde_json = "1"
 # p2panda-net gossip over iroh. Pinned exactly: these are the versions proven to
 # cross-compile for Android in diaswarm. The patches diaswarm vendors are runtime
 # leak fixes for long-running peers, not needed for Relexica's short matches.

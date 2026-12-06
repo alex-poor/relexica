@@ -1,19 +1,24 @@
 //! Relexica peer-to-peer match transport (M7).
 //!
-//! A match is a gossip topic derived from a short match code. [`start_match`]
-//! brings up a p2panda-net node, joins the topic, and keeps it alive on a tokio
-//! runtime held in a global session. The game then:
+//! A match is a short code. Peers find each other with p2panda-net gossip on the
+//! topic derived from the code, but gossip is used ONLY as a rendezvous: each
+//! peer broadcasts its endpoint id there, and the moment a peer learns another's
+//! id it opens a **direct iroh connection** and runs the match over that. Gossip
+//! membership is flaky for a tiny group (it converges then drops); a direct QUIC
+//! connection is stable, so all match traffic goes over it. This mirrors how
+//! diaswarm carries its payload over a direct ALPN protocol rather than gossip.
 //!
-//!   * [`publish_event`] — broadcast one event (a found word, a score) to peers;
-//!   * [`poll_events`]   — drain events received from peers since the last poll;
-//!   * [`stop_match`]    — tear the node down.
+//! The game uses:
+//!   * [`start_match`]  — join, rendezvous, and keep connections alive;
+//!   * [`publish_event`]— send one event (found word, score) to all peers;
+//!   * [`poll_events`]  — drain events received since the last poll;
+//!   * [`stop_match`]   — tear everything down.
 //!
-//! Events are opaque UTF-8 strings on this side: the game protocol (who scored
-//! what) lives in Kotlin. Receiving uses a polled inbox rather than JNI
-//! callbacks — a game already has a frame/timer loop to drain it from, and it
-//! avoids caching a JavaVM and attaching native threads.
+//! Events are opaque UTF-8 strings here; the game protocol lives in Kotlin. A
+//! polled inbox (not JNI callbacks) feeds the game's frame loop without
+//! attaching native threads.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use jni::objects::{JClass, JObject, JString};
@@ -21,22 +26,46 @@ use jni::sys::jstring;
 use jni::JNIEnv;
 
 use futures_util::StreamExt;
-use p2panda_core::Hash;
+use iroh::endpoint::Connection;
+use iroh::protocol::{AcceptError, ProtocolHandler};
+use p2panda_core::{Hash, SigningKey, VerifyingKey};
 use p2panda_net::iroh_mdns::MdnsDiscoveryMode;
 use p2panda_net::{AddressBook, Discovery, Endpoint, Gossip, MdnsDiscovery};
-use tokio::sync::mpsc;
+use tokio::sync::broadcast;
 
-/// A live match: the runtime drives the node and the bridge task; the channels
-/// move events in and out. Dropping it (see [`stop_match`]) shuts the node down.
+const ALPN: &[u8] = b"relexica/match/0";
+const MAX_MSG: usize = 1 << 20;
+
+/// A live match. The runtime drives rendezvous and all peer connections; the
+/// broadcast channel fans one outbound event out to every peer, and the inbox
+/// collects what arrives. Dropping it shuts the node and connections down.
 struct MatchSession {
     _runtime: tokio::runtime::Runtime,
-    outbound: mpsc::UnboundedSender<Vec<u8>>,
+    outbound: broadcast::Sender<Vec<u8>>,
     inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
 }
 
 fn session_slot() -> &'static Mutex<Option<MatchSession>> {
     static SLOT: OnceLock<Mutex<Option<MatchSession>>> = OnceLock::new();
     SLOT.get_or_init(|| Mutex::new(None))
+}
+
+/// Accepts inbound match connections and runs them like dialled ones.
+#[derive(Clone, Debug)]
+struct MatchProto {
+    outbound: broadcast::Sender<Vec<u8>>,
+    inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
+}
+
+impl ProtocolHandler for MatchProto {
+    async fn accept(&self, connection: Connection) -> Result<(), AcceptError> {
+        let (send, recv) = connection.accept_bi().await.map_err(AcceptError::from_err)?;
+        let inbox = self.inbox.clone();
+        tokio::spawn(read_loop(recv, inbox));
+        // Run the writer here so the connection stays open for the match.
+        write_loop(send, self.outbound.subscribe()).await;
+        Ok(())
+    }
 }
 
 /// Smoke-test entry point: returns the native library version.
@@ -50,11 +79,8 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_nativeVersion<'local>(
 }
 
 /// Give the network stack Android's `Context`, once, before any match starts.
-///
-/// Without it iroh panics ("android context was not initialized") when it asks
-/// Android for a ConnectivityManager — inside a tokio task, so it dies silently.
-/// The Context is kept as a global ref for the life of the process on purpose.
-/// Safe to call more than once.
+/// Without it iroh panics ("android context was not initialized") reaching for a
+/// ConnectivityManager. The Context is kept as a global ref for the process.
 #[no_mangle]
 pub extern "system" fn Java_com_relexica_net_RelexicaNet_initAndroid<'a>(
     env: JNIEnv<'a>,
@@ -76,8 +102,8 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_initAndroid<'a>(
     std::mem::forget(global);
 }
 
-/// Join the match topic for `code`, keep the node live, and return this node's
-/// id (or `error: ...`). Replaces any existing session.
+/// Join the match for `code`, rendezvous, and keep connections live. Returns
+/// this node's id (or `error: ...`). Replaces any existing session.
 #[no_mangle]
 pub extern "system" fn Java_com_relexica_net_RelexicaNet_startMatch<'a>(
     mut env: JNIEnv<'a>,
@@ -97,7 +123,7 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_startMatch<'a>(
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Broadcast one event (an opaque UTF-8 string) to the match's peers.
+/// Send one event (opaque UTF-8) to every connected peer.
 #[no_mangle]
 pub extern "system" fn Java_com_relexica_net_RelexicaNet_publishEvent<'a>(
     mut env: JNIEnv<'a>,
@@ -108,13 +134,13 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_publishEvent<'a>(
     let event: String = event.into();
     if let Ok(slot) = session_slot().lock() {
         if let Some(session) = slot.as_ref() {
+            // Err just means no peers are connected yet; events are snapshots.
             let _ = session.outbound.send(event.into_bytes());
         }
     }
 }
 
-/// Drain events received from peers since the last call, newline-separated
-/// (empty string if none or no match is running).
+/// Drain events received from peers since the last call, newline-separated.
 #[no_mangle]
 pub extern "system" fn Java_com_relexica_net_RelexicaNet_pollEvents<'a>(
     env: JNIEnv<'a>,
@@ -148,7 +174,6 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_stopMatch(
 
 fn stop_match() {
     if let Ok(mut slot) = session_slot().lock() {
-        // Dropping the session drops its runtime, which shuts the node down.
         let _ = slot.take();
     }
 }
@@ -161,16 +186,23 @@ fn start_match(code: &str) -> anyhow::Result<String> {
         .build()?;
 
     let inbox: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
-    let (out_tx, mut out_rx) = mpsc::unbounded_channel::<Vec<u8>>();
-
-    let inbox_bridge = inbox.clone();
+    let (out_tx, _) = broadcast::channel::<Vec<u8>>(256);
     let code = code.to_string();
+
+    let inbox_setup = inbox.clone();
+    let out_setup = out_tx.clone();
 
     let node_id = runtime.block_on(async move {
         let topic = Hash::digest(format!("relexica-match-{code}").as_bytes()).into();
 
+        let signing_key = SigningKey::generate();
+        let my_id = signing_key.verifying_key().to_hex();
+
         let book = AddressBook::builder().spawn().await?;
-        let ep = Endpoint::builder(book.clone()).spawn().await?;
+        let ep = Endpoint::builder(book.clone())
+            .signing_key(signing_key)
+            .spawn()
+            .await?;
         let mdns = MdnsDiscovery::builder(book.clone(), ep.clone())
             .mode(MdnsDiscoveryMode::Active)
             .spawn()
@@ -178,50 +210,127 @@ fn start_match(code: &str) -> anyhow::Result<String> {
         let disc = Discovery::builder(book.clone(), ep.clone()).spawn().await?;
         let gossip = Gossip::builder(book.clone(), ep.clone()).spawn().await?;
 
-        let iroh = ep.endpoint().await?;
-        let node_id = iroh.id().to_string();
+        // Accept inbound match connections.
+        ep.accept(
+            ALPN,
+            MatchProto { outbound: out_setup.clone(), inbox: inbox_setup.clone() },
+        )
+        .await?;
 
+        // Rendezvous over gossip: announce our id, dial peers we learn about.
         let pool = gossip.stream(topic).await?;
         let mut rx = pool.subscribe();
 
-        // One task owns every network handle for the life of the match and
-        // bridges both directions: inbound gossip -> inbox, outbound -> gossip.
-        // It ends when the outbound channel closes or the runtime is dropped.
+        let connected: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
+        let my_id_task = my_id.clone();
+
         tokio::spawn(async move {
+            // Keep the whole stack alive for the life of the match.
             let _book = book;
-            let _ep = ep;
             let _mdns = mdns;
             let _disc = disc;
             let _gossip = gossip;
-            loop {
-                tokio::select! {
-                    inbound = rx.next() => {
-                        if let Some(Ok(bytes)) = inbound {
-                            if let Ok(mut q) = inbox_bridge.lock() {
-                                q.push_back(bytes.to_vec());
-                            }
-                        }
-                    }
-                    outbound = out_rx.recv() => {
-                        match outbound {
-                            Some(msg) => { let _ = pool.publish(msg).await; }
-                            None => break,
-                        }
+
+            // Announce our id on the topic every second.
+            let pool_announce = pool.clone();
+            let announce_id = my_id_task.clone();
+            tokio::spawn(async move {
+                loop {
+                    let _ = pool_announce.publish(announce_id.clone().into_bytes()).await;
+                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                }
+            });
+
+            // Learn peer ids; the lexicographically-smaller id dials, the other
+            // accepts, so each pair forms exactly one connection.
+            while let Some(Ok(bytes)) = rx.next().await {
+                let peer = String::from_utf8_lossy(&bytes).into_owned();
+                if peer.is_empty() || peer == my_id_task {
+                    continue;
+                }
+                if my_id_task >= peer {
+                    continue; // the other side dials us
+                }
+                {
+                    let mut set = connected.lock().unwrap();
+                    if !set.insert(peer.clone()) {
+                        continue; // already dialling/connected
                     }
                 }
+                let ep_dial = ep.clone();
+                let inbox_dial = inbox_setup.clone();
+                let out_dial = out_setup.clone();
+                let connected_dial = connected.clone();
+                tokio::spawn(async move {
+                    if let Err(_e) = dial_peer(&ep_dial, &peer, inbox_dial, out_dial).await {
+                        // Allow a later retry if the dial failed.
+                        connected_dial.lock().unwrap().remove(&peer);
+                    }
+                });
             }
         });
 
-        Ok::<String, anyhow::Error>(node_id)
+        Ok::<String, anyhow::Error>(my_id)
     })?;
 
-    let session = MatchSession {
-        _runtime: runtime,
-        outbound: out_tx,
-        inbox,
-    };
+    let session = MatchSession { _runtime: runtime, outbound: out_tx, inbox };
     if let Ok(mut slot) = session_slot().lock() {
         *slot = Some(session);
     }
     Ok(node_id)
+}
+
+async fn dial_peer(
+    ep: &Endpoint,
+    peer_id: &str,
+    inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
+    outbound: broadcast::Sender<Vec<u8>>,
+) -> anyhow::Result<()> {
+    let id: VerifyingKey = peer_id.parse()?;
+    let conn = ep.connect(id, ALPN).await?;
+    let (send, recv) = conn.open_bi().await?;
+    tokio::spawn(read_loop(recv, inbox));
+    write_loop(send, outbound.subscribe()).await;
+    Ok(())
+}
+
+/// Read length-prefixed frames off a stream into the inbox until it closes.
+async fn read_loop(mut recv: iroh::endpoint::RecvStream, inbox: Arc<Mutex<VecDeque<Vec<u8>>>>) {
+    loop {
+        let mut len = [0u8; 4];
+        if recv.read_exact(&mut len).await.is_err() {
+            break;
+        }
+        let n = u32::from_be_bytes(len) as usize;
+        if n == 0 || n > MAX_MSG {
+            break;
+        }
+        let mut buf = vec![0u8; n];
+        if recv.read_exact(&mut buf).await.is_err() {
+            break;
+        }
+        if let Ok(mut q) = inbox.lock() {
+            q.push_back(buf);
+        }
+    }
+}
+
+/// Write each broadcast event as a length-prefixed frame until the stream or
+/// channel closes.
+async fn write_loop(mut send: iroh::endpoint::SendStream, mut rx: broadcast::Receiver<Vec<u8>>) {
+    loop {
+        match rx.recv().await {
+            Ok(msg) => {
+                let len = (msg.len() as u32).to_be_bytes();
+                if send.write_all(&len).await.is_err() {
+                    break;
+                }
+                if send.write_all(&msg).await.is_err() {
+                    break;
+                }
+            }
+            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(broadcast::error::RecvError::Closed) => break,
+        }
+    }
 }
