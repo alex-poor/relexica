@@ -323,6 +323,13 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
             repo.recordGameResult(game);
         });
 
+        if (multiplayer) {
+            MatchManager.INSTANCE.sendResult(game.getScore());
+            startActivity(new Intent(this, MatchResultActivity.class));
+            finish();
+            return;
+        }
+
         Intent scoreIntent = createScoreIntent();
         startActivity(scoreIntent);
         finish();
