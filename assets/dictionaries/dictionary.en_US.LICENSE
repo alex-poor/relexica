@@ -1,0 +1,11 @@
+Source: 12dicts package (version 6.0.2), "International/3of6game.txt",
+a word list tuned for word games, by Kevin Atkinson.
+https://wordlist.aspell.net/12dicts/   (download: http://downloads.sourceforge.net/wordlist/12dicts-6.0.2.zip)
+
+The 12dicts lists are released into the public domain. See the package
+ReadMe for details.
+
+Processing (see docs/WORD_LISTS.md): abbreviations dropped; trailing 12dicts
+annotations stripped; reduced to pure [a-z] words of length 3-9; deduplicated
+and sorted. en_US and en_GB currently share this international list; a regional
+spelling split is a future refinement.
