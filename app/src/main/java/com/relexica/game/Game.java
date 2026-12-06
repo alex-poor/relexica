@@ -490,6 +490,10 @@ public class Game implements Synchronizer.Counter {
         return board;
     }
 
+    public long getTimeRemainingInMillis() {
+        return timeRemainingInMillis;
+    }
+
     public long tick() {
 
         // Untimed modes (e.g. Marathon) never end on the clock. Return a positive value so the

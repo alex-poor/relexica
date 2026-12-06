@@ -60,6 +60,7 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
     private long matchStartAt;
     private TextView countdownOverlay;
     private boolean countingDown;
+    private final java.util.HashSet<String> announcedWords = new java.util.HashSet<>();
     private final Handler hudHandler = new Handler(Looper.getMainLooper());
     private final Runnable hudTick = new Runnable() {
         @Override
@@ -229,8 +230,21 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
      * renders everyone's scores live from MatchManager, so nothing to draw here.
      */
     private void updateMultiplayerHud() {
-        if (multiplayer && game != null && game.getStatus() == Game.GameStatus.GAME_RUNNING) {
-            MatchManager.INSTANCE.sendScore(game.getScore());
+        if (!multiplayer || game == null || game.getStatus() != Game.GameStatus.GAME_RUNNING) {
+            return;
+        }
+        MatchManager.INSTANCE.sendScore(game.getScore());
+        MatchManager.INSTANCE.setSecondsRemaining((int) Math.ceil(game.getTimeRemainingInMillis() / 1000.0));
+        // Announce newly found long words (≥6 letters); skip invalid ("+") entries.
+        java.util.ListIterator<String> it = game.listIterator();
+        while (it.hasNext()) {
+            String w = it.next();
+            if (w.startsWith("+")) {
+                continue;
+            }
+            if (announcedWords.add(w) && w.length() >= 6) {
+                MatchManager.INSTANCE.sendWord(w);
+            }
         }
     }
 
