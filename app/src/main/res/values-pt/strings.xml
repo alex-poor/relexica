@@ -160,7 +160,7 @@
     <string name="invite__multiplayer__game_offline">Quer jogar offline\? Tente jogar com papel e caneta:</string>
     <string name="invite__challenge__description">Encontrei %1$d palavras e marquei %2$d pontos nesse tabuleiro Lexica, Consegue vencer-me\?</string>
     <string name="send_challenge_invite_to">Enviar desafio para…</string>
-    <string name="invite__dont_have_lexica_installed">Não tem o Lexica instalado\? Obtenha em https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Não tem o Lexica instalado\? Obtenha em https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="invite__dont_have_lexica_installed_web">Ou experimente o Lexica no navegador (beta):</string>
     <plurals name="num_available_words_in_game">
         <item quantity="one">%1$d palavra</item>

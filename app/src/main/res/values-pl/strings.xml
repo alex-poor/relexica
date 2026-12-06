@@ -111,7 +111,7 @@
     <string name="pref_dict_es_solo_enne_description" tools:keep="@string/pref_dict_es_solo_ennedescription">Zawiera ñ, ale bez akcentów</string>
     <string name="dialog_end_game_confirm_message">Czy na pewno chcesz zakończyć tę grę\?</string>
     <string name="dialog_end_game_confirm_title">Zakończ grę</string>
-    <string name="invite__dont_have_lexica_installed">Nie masz zainstalowanej Lexici\? Pobierz ją z https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Nie masz zainstalowanej Lexici\? Pobierz ją z https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="invite__dont_have_lexica_installed_web">Lub wypróbuj Lexicę w przeglądarce (beta):</string>
     <string name="pref_minWordLength">Min. długość słowa</string>
     <string name="pref_dict_br_no_diacritics" tools:keep="@string/pref_dict_br">Bretoński</string>

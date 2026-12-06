@@ -9,7 +9,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.serwylo.lexica"
+        applicationId = "com.relexica"
         minSdkVersion 23
         targetSdkVersion 35
         versionCode = 30018
@@ -23,8 +23,6 @@ android {
         debug {
             minifyEnabled = false
             shrinkResources = false
-            // Install alongside a real Lexica without a signature/package clash.
-            applicationIdSuffix ".relexica"
         }
         release {
             minifyEnabled = true
@@ -60,7 +58,7 @@ android {
         }
     }
 
-    namespace = 'com.serwylo.lexica'
+    namespace = 'com.relexica'
 
     lint {
         // Due to getting the following error with Travis CI:

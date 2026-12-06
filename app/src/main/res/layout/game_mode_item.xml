@@ -33,7 +33,7 @@
 		android:textAppearance="?attr/textAppearanceListItemSecondary"
 		tools:text="Unlimited time" />
 
-	<com.serwylo.lexica.view.GameDetailsView
+	<com.relexica.view.GameDetailsView
 		android:id="@+id/game_details"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"

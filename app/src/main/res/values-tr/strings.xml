@@ -156,7 +156,7 @@
 \n
 \nHer zaman olduğu gibi, bu özelliğin nasıl iyileştirilebileceği hakkında <a href="https://github.com/lexica/lexica/issues">geri bildirime açığız</a>.</string>
     <string name="invite__multiplayer__game_offline">Çevrim dışı oynamak ister misiniz\? Kalem ve kağıt ile oynamayı deneyin:</string>
-    <string name="invite__dont_have_lexica_installed">Lexica kurulu değil mi\? https://play.google.com/store/apps/details\?id=com.serwylo.lexica adresinden edinin</string>
+    <string name="invite__dont_have_lexica_installed">Lexica kurulu değil mi\? https://play.google.com/store/apps/details\?id=com.relexica adresinden edinin</string>
     <string name="send_challenge_invite_to">Meydan okuma gönder…</string>
     <string name="send_multiplayer_invite_to">Davet gönder…</string>
     <string name="invite__multiplayer__description">Çok oyunculu bir Lexica oyununa davet edildiniz:</string>

@@ -151,7 +151,7 @@
     <string name="invite__multiplayer__description">You\'ve been invited to a multiplayer Lexica game:</string>
     <string name="invite__multiplayer__game_offline">Want to play offline? Try playing via pen and paper:</string>
     <string name="invite__challenge__description">I found %1$d words and scored %2$d points on this Lexica board, can you beat me?</string>
-    <string name="invite__dont_have_lexica_installed">Don\'t have Lexica installed? Get it from https://play.google.com/store/apps/details?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Don\'t have Lexica installed? Get it from https://play.google.com/store/apps/details?id=com.relexica</string>
     <string name="invite__dont_have_lexica_installed_web">Or try out Lexica in the Browser (beta):</string>
     <string name="send_challenge_invite_to">Send challenge to…</string>
     <string name="send_multiplayer_invite_to">Send invite to…</string>

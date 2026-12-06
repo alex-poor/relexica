@@ -91,7 +91,7 @@
     <string name="invite__multiplayer__description">Kamu telah diundang ke permainan multi-pemain Lexica:</string>
     <string name="game_mode">Mode permainan</string>
     <string name="new_game_mode">Mode permainan baru</string>
-    <string name="invite__dont_have_lexica_installed">Lexica tidak terpasang\? Dapatkan dari https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Lexica tidak terpasang\? Dapatkan dari https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="send_multiplayer_invite_to">Kirim undangan ke…</string>
     <string name="pref_dict_ca" tools:keep="@string/pref_dict_ca">Katalan</string>
     <string name="pref_dict_de_DE" tools:keep="@string/pref_dict_de_DE">Jerman (Diperlengkap)</string>

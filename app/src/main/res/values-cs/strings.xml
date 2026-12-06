@@ -155,7 +155,7 @@
     <string name="new_game_mode">Nový herní režim</string>
     <string name="share">Sdílet</string>
     <string name="send_challenge_invite_to">Poslat výzvu…</string>
-    <string name="invite__dont_have_lexica_installed">Nemáte nainstalovanou aplikaci Lexica\? Získejte ji na https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Nemáte nainstalovanou aplikaci Lexica\? Získejte ji na https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="back">Zpět</string>
     <string name="invite__challenge__description">Našel jsem %1$d slov a získal %2$d bodů na této hrací ploše ve hře Lexica, můžete mě porazit\?</string>
     <string name="whats_new_sharing">Sdílejte výzvu!</string>

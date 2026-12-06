@@ -3,7 +3,7 @@
 # consumer rules; these cover the app's own reflective/edge cases.
 
 # Language subclasses are instantiated from Language.allLanguages and must survive.
--keep class com.serwylo.lexica.lang.** { *; }
+-keep class com.relexica.lang.** { *; }
 
 # Parcelable CREATORs (kotlin-parcelize GameMode etc.).
 -keepclassmembers class * implements android.os.Parcelable {

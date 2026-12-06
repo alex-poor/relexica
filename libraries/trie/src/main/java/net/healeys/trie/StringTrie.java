@@ -1,6 +1,6 @@
 package net.healeys.trie;
 
-import com.serwylo.lexica.lang.Language;
+import com.relexica.lang.Language;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;

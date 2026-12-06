@@ -96,7 +96,7 @@ The "android:stateListAnimator="@null"" found on buttons is to remove shadows as
 		app:layout_constraintTop_toBottomOf="@id/high_score_label"
 		tools:text="35" />
 
-	<com.serwylo.lexica.view.LexicaLogo
+	<com.relexica.view.LexicaLogo
 		android:id="@+id/lexicaLogo"
 		android:layout_width="0dp"
 		android:layout_height="0dp"

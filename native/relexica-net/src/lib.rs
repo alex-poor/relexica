@@ -8,7 +8,7 @@ use jni::JNIEnv;
 /// Smoke-test entry point: returns the native library version so the Kotlin side
 /// can confirm the .so built, packaged and loaded.
 #[no_mangle]
-pub extern "system" fn Java_com_serwylo_lexica_net_RelexicaNet_nativeVersion<'local>(
+pub extern "system" fn Java_com_relexica_net_RelexicaNet_nativeVersion<'local>(
     env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jstring {

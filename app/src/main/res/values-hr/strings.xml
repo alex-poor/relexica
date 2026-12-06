@@ -159,7 +159,7 @@
     <string name="whats_new_sharing">Dijeli izazov!</string>
     <string name="share">Dijeli</string>
     <string name="invite__challenge__description">Pronašao sam %1$d riječi i postigao %2$d bodova na ovoj Lexica ploči, možeš li me pobijediti\?</string>
-    <string name="invite__dont_have_lexica_installed">Lexica još nije instaliran\? Preuzmi program s https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Lexica još nije instaliran\? Preuzmi program s https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="send_challenge_invite_to">Pošalji izazov za …</string>
     <string name="send_multiplayer_invite_to">Pošalji pozivnicu za …</string>
     <string name="invite__dont_have_lexica_installed_web">Ili isprobaj program Lexica u pregledniku (beta):</string>

@@ -159,7 +159,7 @@
     <string name="send_challenge_invite_to">Siųsti iššūkį…</string>
     <string name="invite__multiplayer__description">Jūs buvote pakviestas į Lexica žaisti su draugais:</string>
     <string name="invite__challenge__description">Aš radau %1$d žodžius ir surinkau %2$d taškų šioje Lexica žaidimo lentoje, ar gali mane įveikti\?</string>
-    <string name="invite__dont_have_lexica_installed">Neturite įdiegę Lexica\? Gaukite ją iš https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Neturite įdiegę Lexica\? Gaukite ją iš https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="whats_new_sharing">Pasidalinkite iššūkiu!</string>
     <string name="send_multiplayer_invite_to">Siųsti kvietimą…</string>
     <string name="whats_new_sharing_description">Baigę žaidimą, dabar galite bendrinti žaidimo lentą su draugais ir mesti jiems iššūkį pagerinti savo rezultatą.
