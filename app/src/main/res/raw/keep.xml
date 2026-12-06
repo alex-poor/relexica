@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The word tries and letter distributions are loaded dynamically by name
+     (getIdentifier("raw/words_<lang>"/"raw/letters_<lang>")), so resource
+     shrinking must not remove them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/words_*,@raw/letters_*" />

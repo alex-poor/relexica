@@ -20,13 +20,18 @@ android {
 
 
     buildTypes {
-        configureEach {
+        debug {
             minifyEnabled = false
             shrinkResources = false
-        }
-        debug {
             // Install alongside a real Lexica without a signature/package clash.
             applicationIdSuffix ".relexica"
+        }
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // TODO: replace with a real release keystore for distribution.
+            signingConfig = signingConfigs.debug
         }
     }
 
