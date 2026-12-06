@@ -52,6 +52,19 @@ tasks.register('buildDictionaries')
 def languages = [
   "en_US",
   "en_GB",
+  "ca",
+  "de_DE",
+  "eo",
+  "es",
+  "fr_FR",
+  "hr_HR",
+  "hu",
+  "it",
+  "nl",
+  "pl",
+  "ru",
+  "sv",
+  "tr",
 ]
 languages.each { lang ->
 

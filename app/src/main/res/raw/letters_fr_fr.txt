@@ -1,0 +1,49 @@
+#
+# These numbers represent the frequency of each character in the dictionary.
+#
+# When a letter is found in a word:
+#  - If once, the 1st probability is incremented by 1.
+#  - If twice, the 1st probability is incremented by 2, and the 2nd probability by 1, etc.
+#
+# When generating 100 4x4 boards, the following number of words were observed:
+#   Min: 11, mean: 56, max: 154, stddev: 27
+#
+
+a 12546 2279 115
+b 2924 118 1
+c 6696 638 21
+d 4329 204 1
+e 18467 4207 363 2
+f 2589 401 4
+g 3348 170 2
+h 2306 57 1
+i 12419 1990 122
+j 494 3
+k 273 10
+l 6584 986 21 1
+m 4773 372 11
+n 10181 1563 96 2
+o 9484 911 27
+p 5000 479 4
+q 981 12
+r 13625 2759 215 2
+s 11674 2559 379 23 1
+t 10341 1761 140 3
+u 7952 572 10
+v 2785 52
+w 75
+x 782 2
+y 727 4
+z 1131 20
+à 5
+â 192
+ç 106
+è 616
+é 6773 901 63 2
+ê 244
+ë 6
+î 117
+ï 69
+ô 109
+û 104
+ü 1

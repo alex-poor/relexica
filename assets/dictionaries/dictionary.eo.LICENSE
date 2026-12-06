@@ -1,0 +1,6 @@
+eo word list.
+Authority (final say on validity / disputes): Akademio de Esperanto (eo-spell data) — https://www.akademio-de-esperanto.org
+Validity data: Hunspell dictionary via wooorm/dictionaries. Licence: MIT
+  (used here under its GPL-3.0-compatible option).
+No frequency list is published for this language; the full Hunspell word list is used.
+Build: the Hunspell dictionary expanded to word forms (unmunch), then reduced to lowercase words of length 3-9 over the language's scored alphabet, deduplicated and sorted.

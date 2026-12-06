@@ -25,6 +25,8 @@
     <string name="pref_dict_ja" tools:keep="@string/pref_dict_ja">Japanese</string>
     <string name="pref_dict_nl" tools:keep="@string/pref_dict_nl">Dutch</string>
     <string name="pref_dict_pl" tools:keep="@string/pref_dict_pl">Polish</string>
+    <string name="pref_dict_sv" tools:keep="@string/pref_dict_sv">Swedish</string>
+    <string name="pref_dict_eo" tools:keep="@string/pref_dict_eo">Esperanto</string>
     <string name="pref_dict_pt_BR" tools:keep="@string/pref_dict_pt_BR">Portuguese (Brazil) (Extended)</string>
     <string name="pref_dict_pt_BR_description" tools:keep="@string/pref_dict_br_BR_description">Includes diacritics: çáéíóúâêôãõà and letters: kwy</string>
     <string name="pref_dict_pt_BR_no_diacritics" tools:keep="@string/pref_dict_pt_BR_no_diacritics">Portuguese (Brazil)</string>
