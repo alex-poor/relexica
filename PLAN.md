@@ -55,10 +55,9 @@ word-quality complaints (#58, #180, #313). Plan:
   mode. Per-language tagging already exists via the `Language` abstraction.
 
 ## Borrow from web-lexica (reference, reimplement natively)
-- **Lexicle** — Wordle-style mode (`src/pages/Lexicle.tsx`).
 - **Screen map:** Home · GameModes · NewGameMode · Preferences · SavedGames · Lexicons ·
   Results (word definitions + board rotation) · letter hints with low-contrast dead letters.
-- **Solarized** theme option.
+- Not Lexicle (dropped), not Solarized — Relexica uses the **Forkable** brand identity.
 
 ## Milestones
 1. ✅ Scaffold `relexica` as a GPLv3 fork from upstream `master`; add this plan.
@@ -66,7 +65,29 @@ word-quality complaints (#58, #180, #313). Plan:
 3. Strip to English-only.
 4. Swap English word list → ENABLE/12dicts; regenerate distributions via `language-analysis`.
 5. Fix Android breakage (#411, #419).
-6. UI modernisation + Lexicle mode, informed by web-lexica.
+6. UI modernisation — **Jetpack Compose, Forkable-branded** (navy/orange/blue, Figtree),
+   a fresh modern layout rather than a reskin of upstream. (Lexicle/Wordle mode dropped —
+   enough Wordle apps already.)
+7. **P2P multiplayer via p2panda** (see below).
+
+## Multiplayer (M7)
+
+Upstream multiplayer is async "share a board": `SharedGameData` Base64-encodes the board +
+settings (+ optional score-to-beat) into a `lexica.github.io/…?b=…` link/QR; both players race
+the same grid, scores compared. No server. Keep this as the zero-dependency fallback.
+
+Add **live p2p multiplayer with p2panda**, reusing diaswarm's stack:
+- **Reuse:** `p2panda-net` over iroh (transport), diaswarm's Android init (`initAndroid`), its
+  **vendored+patched iroh** (Android hotfix iroh#4390), and the cargo-ndk/JNI build template
+  from `diaswarm/follower`.
+- **Drop:** `p2panda-encryption`, spaces/segments, group membership — match state is
+  public-per-match. (Optional encryption later for private matches.)
+- **Model:** a match = a topic; board = initial shared op; each player's found-words/score =
+  an append-only log replicated to peers. Latency-tolerant, not lockstep.
+- **Licence:** p2panda-net/core/store/sync 0.7.1 are MIT OR Apache-2.0 (GPLv3-compatible); the
+  AGPL `p2panda-rs` crate is *not* used.
+- **Constraint:** the native lib is ARM-only → won't run on the x86 emulator. Keep multiplayer
+  behind an isolated native module so the pure-JVM core app still builds/runs on x86 for dev.
 
 ## Open decisions
 - English word list: SCOWL/12dicts chosen — still to pick the **size tier** (difficulty).
