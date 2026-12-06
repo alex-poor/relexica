@@ -1,5 +1,6 @@
 package com.relexica.net
 
+import android.content.Context
 import android.util.Log
 
 /**
@@ -38,4 +39,80 @@ object RelexicaNet {
         } else {
             null
         }
+
+    /** Native: hand Android's Context to the iroh stack. Call once before matches. */
+    private external fun initAndroid(context: Context)
+
+    private var androidInited = false
+
+    /**
+     * Initialise the native network stack with the app Context. Must run before
+     * [joinMatch] so iroh can watch for network changes. Safe to call repeatedly.
+     */
+    @Synchronized
+    fun init(context: Context) {
+        if (!loaded || androidInited) return
+        try {
+            initAndroid(context.applicationContext)
+            androidInited = true
+        } catch (t: Throwable) {
+            Log.w(TAG, "initAndroid() failed", t)
+        }
+    }
+
+    /** Native: bring up the transport, join the match [code]'s topic, return node id. */
+    private external fun startMatch(code: String): String
+
+    /**
+     * Join the match identified by [code], returning this node's id (or null if
+     * the native library is unavailable or the stack failed to start).
+     */
+    fun joinMatch(code: String): String? =
+        if (loaded) {
+            try {
+                startMatch(code)
+            } catch (t: Throwable) {
+                Log.w(TAG, "startMatch() failed", t)
+                null
+            }
+        } else {
+            null
+        }
+
+    private external fun publishEvent(event: String)
+
+    private external fun pollEvents(): String
+
+    private external fun stopMatch()
+
+    /** Broadcast one event to the match's peers (no-op if no match is running). */
+    fun send(event: String) {
+        if (!loaded) return
+        try {
+            publishEvent(event)
+        } catch (t: Throwable) {
+            Log.w(TAG, "publishEvent() failed", t)
+        }
+    }
+
+    /** Drain events received from peers since the last call. */
+    fun poll(): List<String> {
+        if (!loaded) return emptyList()
+        return try {
+            pollEvents().split('\n').filter { it.isNotEmpty() }
+        } catch (t: Throwable) {
+            Log.w(TAG, "pollEvents() failed", t)
+            emptyList()
+        }
+    }
+
+    /** Leave the current match and tear the node down. */
+    fun leave() {
+        if (!loaded) return
+        try {
+            stopMatch()
+        } catch (t: Throwable) {
+            Log.w(TAG, "stopMatch() failed", t)
+        }
+    }
 }

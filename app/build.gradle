@@ -33,6 +33,17 @@ android {
         }
     }
 
+    // Per-ABI APKs: the p2p native lib is ~8 MB/ABI, so a universal APK would
+    // carry both. Splitting keeps each install to a single ABI's lib.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
+        }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -187,6 +198,18 @@ task cargoBuildNative(type: Exec) {
     inputs.file new File(rustDir, "Cargo.toml")
     outputs.dir file("$projectDir/src/main/jniLibs")
     onlyIf { cargoNdkAvailable && file("${android.sdkDirectory}/ndk").listFiles() }
+
+    // iroh 1.1 leaves intermediate dylibs (libiroh*.so, libirpc*.so) in the
+    // target dir; cargo-ndk copies them even though librelexica_net.so links
+    // iroh statically and needs only libc/m/dl. Drop them so they don't bloat
+    // the APK by ~2.6 MB per ABI.
+    doLast {
+        fileTree(
+            dir: file("$projectDir/src/main/jniLibs"),
+            include: '**/*.so',
+            excludes: ['**/librelexica_net.so']
+        ).each { it.delete() }
+    }
 }
 
 afterEvaluate {

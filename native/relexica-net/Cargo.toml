@@ -3,6 +3,7 @@ name = "relexica-net"
 version = "0.1.0"
 edition = "2021"
 publish = false
+description = "Relexica peer-to-peer match transport (p2panda-net gossip over iroh)"
 
 [lib]
 name = "relexica_net"
@@ -10,3 +11,25 @@ crate-type = ["cdylib"]
 
 [dependencies]
 jni = "0.21"
+# Hands Android's Context to the iroh stack (ConnectivityManager); without it the
+# network stack panics on Android. See initAndroid in lib.rs.
+ndk-context = "0.1.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+futures-util = "0.3"
+anyhow = "1"
+# p2panda-net gossip over iroh. Pinned exactly: these are the versions proven to
+# cross-compile for Android in diaswarm. The patches diaswarm vendors are runtime
+# leak fixes for long-running peers, not needed for Relexica's short matches.
+p2panda-net = "=0.7.1"
+p2panda-core = "=0.7.1"
+p2panda-discovery = "=0.7.1"
+iroh = "1.1"
+
+# Keep the .so small on a phone: strip symbols and optimise for size. No
+# panic="abort" — unwinding is caught by tokio, and aborting would turn the
+# Android-context panic into a crash loop (see initAndroid).
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"

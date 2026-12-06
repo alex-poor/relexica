@@ -55,7 +55,9 @@ class MainMenuActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        android.util.Log.i("Relexica", "p2p native: " + (com.relexica.net.RelexicaNet.version() ?: "unavailable"))
+        // Hand the native p2p stack Android's Context at startup (no-op if the
+        // library is unavailable). The match flow calls joinMatch() when needed.
+        com.relexica.net.RelexicaNet.init(this)
         setContent {
             RelexicaTheme {
                 val s = state
@@ -69,6 +71,7 @@ class MainMenuActivity : AppCompatActivity() {
                     onPickGameMode = { startActivity(Intent(this, ChooseGameModeActivity::class.java)) },
                     onPickWordList = { startActivity(Intent(this, ChooseLexiconActivity::class.java)) },
                     onMultiplayer = { startActivity(Intent(this, NewMultiplayerActivity::class.java)) },
+                    onLiveMatch = { startActivity(Intent(this, LiveMatchActivity::class.java)) },
                     onSettings = {
                         startActivity(
                             Intent("com.relexica.action.CONFIGURE")

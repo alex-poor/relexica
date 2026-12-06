@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+	<!-- Live p2p multiplayer (M7): iroh/QUIC networking, the ConnectivityManager
+	     the native stack watches, and multicast for mDNS LAN discovery. -->
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
     <application
 		android:icon="@mipmap/ic_launcher"
 		android:roundIcon="@mipmap/ic_launcher_round"
@@ -102,6 +108,13 @@
 		</activity>
 
 		<activity android:name=".ChooseGameModeActivity"
+			android:screenOrientation="portrait"
+			android:configChanges="orientation|keyboardHidden"
+			android:parentActivityName=".MainMenuActivity">
+			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
+		</activity>
+
+		<activity android:name=".LiveMatchActivity"
 			android:screenOrientation="portrait"
 			android:configChanges="orientation|keyboardHidden"
 			android:parentActivityName=".MainMenuActivity">
