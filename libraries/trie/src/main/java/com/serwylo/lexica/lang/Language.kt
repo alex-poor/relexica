@@ -107,32 +107,23 @@ abstract class Language {
 
     companion object {
 
+        /**
+         * The selectable word lists. Relexica is English-only, but the game supports
+         * several word lists the player can choose between (see ChooseLexiconActivity,
+         * which writes the chosen key to the "dict" preference).
+         *
+         * Each entry's key is also the asset basename: it maps to
+         * `assets/dictionaries/dictionary.<key>.txt`, `res/raw/words_<key>.bin` and
+         * `res/raw/letters_<key>.txt`. To add a word list (e.g. a licensed Collins list),
+         * add a thin [English] subclass whose `name` is the key, register it here, add its
+         * dictionary source + build.gradle `languages` entry, and regenerate. See
+         * docs/WORD_LISTS.md.
+         */
         @JvmStatic
-        val allLanguages = mapOf(
-                "br_no_diacritics" to BretonNoDiacritics(),
-                "ca" to Catalan(),
-                "de_DE" to GermanDe(),
-                "de_DE_no_diacritics" to GermanDeNoDiacritics(),
-                "en_GB" to EnglishGB(),
+        val allLanguages: Map<String, Language> = mapOf(
                 "en_US" to EnglishUS(),
-                "es" to Spanish(),
-		        "es_solo_enne" to SpanishSoloEnne(),
-                "fa" to Persian(),
-                "fi" to Finnish(),
-                "fr_FR" to French(),
-                "fr_FR_no_diacritics" to FrenchNoDiacritics(),
-                "hu" to Hungarian(),
-                "hr_HR" to Croatian(),
-                "it" to Italian(),
-                "ja" to Japanese(),
-                "nl" to Dutch(),
-                "pl" to Polish(),
-                "pt_BR" to PortugueseBR(),
-                "pt_BR_no_diacritics" to PortugueseBRNoDiacritics(),
-                "ru" to Russian(),
-                "ru_extended" to RussianExtended(),
-                "tr" to Turkish(),
-                "uk" to Ukrainian(),
+                "en_GB" to EnglishGB(),
+                // "en_collins" to EnglishCollins(),  // future: licensed Collins (CSW) list
         )
 
         @JvmStatic
