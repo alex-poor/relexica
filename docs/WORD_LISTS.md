@@ -5,27 +5,49 @@ between **word lists** (the in-game "lexicon" picker), and a language is include
 a word list that meets the bar below. This document explains the architecture, the inclusion
 policy, and how to add a list — including a licensed one such as Collins (CSW) later.
 
-## Inclusion policy
+## Policy: one named authority per language, consistent machine-readable feed
 
-A language/word list is included only when its source is both:
+Every list names a single **authority** (the official reference dictionary — the final say on
+disputes) and is built from a **maintained upstream artifact** aligned to it. Nothing is
+hand-maintained. The pipeline is identical for every language:
 
-1. **Authoritative** — a recognised, game-appropriate list, not a raw spellcheck dictionary.
-   (Upstream Lexica used GNU Aspell spellcheck lists for most languages; that is the quality
-   problem we are moving away from, so Aspell-derived lists are not re-added wholesale.)
-2. **Freely redistributable** — under a licence compatible with this GPLv3 app, or a list we
-   are licensed to ship. Record each list's terms in `dictionary.<name>.LICENSE`.
+1. **Validity** — the language's authoritative / Hunspell dictionary (via
+   [`wooorm/dictionaries`](https://github.com/wooorm/dictionaries)), each shipped under its
+   GPL‑3.0‑compatible licence. (Polish instead uses the **SJP.PL** "wersja do gier słownych"
+   game list directly, which is the game-legality authority and fixes upstream #390.)
+2. **Common-word pool** — [`hermitdave/FrequencyWords`](https://github.com/hermitdave/FrequencyWords)
+   top-50k (MIT), kept only where the validity dictionary accepts the word. A language with no
+   frequency list (e.g. Esperanto) uses its full Hunspell form list instead.
+3. **Shape** — reduce to lowercase words of length 3–9 over the language's **scored alphabet**
+   (so every tile has a score; see the `Language` subclass), deduplicate, sort.
 
-### Candidate lists
+Each list records its authority, data source + licence, frequency pool and build profile in
+`dictionary.<name>.LICENSE`. A list must be freely redistributable under a GPLv3‑compatible
+licence (or one we are licensed to ship, e.g. a future Collins CSW).
 
-| Lang | Source | Licence | Status |
-|---|---|---|---|
-| English | **SCOWL / 12dicts** (Kevin Atkinson) | permissive / public-domain | planned (M4) — keys `en_US`, `en_GB` |
-| Polish | **sjp.pl** "alternatywne" (Polish Alternative Dictionary, `sjp.pl/slownik/ort/`) | GPL‑2 / LGPL‑2.1 / MPL‑1.1 / Apache‑2.0 / CC‑BY‑4.0 — GPLv3-compatible | qualifies; not yet added |
-| English | Collins **CSW** / TWL / NWL | proprietary — needs a licence | future, licensed only |
+### Languages shipped
 
-Other languages are added as authoritative free lists are identified; a dedicated research
-pass will enumerate which qualify. A language that upstream carried but whose only free source
-is Aspell stays out until an authoritative list is found.
+| Lang | Authority | Validity feed | Freq pool | Notes |
+|---|---|---|---|---|
+| English (en_US/en_GB) | 12dicts / SCOWL game list | — | — | `3of6game`, curated game list |
+| Catalan (ca) | IEC — DIEC | Hunspell ca | FreqWords ca | beta |
+| Croatian (hr_HR) | Hrvatski pravopis | Hunspell hr | FreqWords hr | beta |
+| Dutch (nl) | Woordenlijst/OpenTaal | Hunspell nl | FreqWords nl | beta |
+| Esperanto (eo) | Akademio de Esperanto | Hunspell eo | — (no freq list) | beta |
+| French (fr_FR) | Académie française | Hunspell fr (MPL‑2.0) | FreqWords fr | beta — #395/#386 |
+| German (de_DE) | Duden | Hunspell de (igerman98) | FreqWords de | beta — #283 |
+| Hungarian (hu) | Magyar helyesírási szótár | Hunspell hu | FreqWords hu | beta |
+| Italian (it) | Vocabolario Treccani | Hunspell it | FreqWords it | beta |
+| Polish (pl) | **SJP.PL** (game list) | SJP.PL growy | FreqWords pl | fixes #390 |
+| Russian (ru) | Gramota.ru | Hunspell ru (MIT) | FreqWords ru | beta — #397/#287 |
+| Spanish (es) | RAE — DLE | Hunspell es (Apache‑2.0) | FreqWords es | beta — #303/#259 |
+| Swedish (sv) | Svenska Akademien — SAOL | Hunspell sv / DSSO (LGPL‑3) | FreqWords sv | beta — #326 |
+| Turkish (tr) | TDK | Hunspell tr (MIT) | FreqWords tr | beta |
+
+New languages ("beta") have not been play-tested by native speakers; English and Polish are not
+beta. Letter scores come from the restored upstream `Language` classes where available; Swedish
+and Esperanto use approximate frequency-based scores. App **UI** translations are independent of
+the word list and localise by device locale (`res/values-<lang>/`).
 
 ## How selection works
 
