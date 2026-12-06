@@ -48,6 +48,12 @@ data class GameMode (
     }
 
     /**
+     * Marathon is "no time pressure": the game never ends on a timer, only when the
+     * player chooses to end it. The timer UI is hidden for untimed modes.
+     */
+    fun isUntimed(): Boolean = type == Type.MARATHON
+
+    /**
      * Like [equals], but only checks the game-play specific parts of the game mode.
      * That is to say, it doesn't care what the game mode is called or whether it is a custom mode
      * or not, as long as the important bits are the same, we are happy.

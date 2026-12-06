@@ -229,6 +229,11 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     }
 
     private void drawTimer(Canvas canvas, boolean isRtl) {
+        // Untimed modes (e.g. Marathon) show no countdown bar.
+        if (game.getGameMode().isUntimed()) {
+            return;
+        }
+
         // Background for timer. Depending on the theme, may be the same colour as the rest
         // of the background.
         p.setColor(theme.game.timer.backgroundColour);
@@ -425,7 +430,9 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         long secRemaining = timeRemainingInMillis / 1000;
         long mins = secRemaining / 60;
         long secs = secRemaining % 60;
-        String displayTime = mins + ":" + (secs < 10 ? "0" : "") + secs;
+        String displayTime = game.getGameMode().isUntimed()
+                ? "∞" // ∞ — untimed (e.g. Marathon)
+                : mins + ":" + (secs < 10 ? "0" : "") + secs;
         drawScorePanel(canvas, isRtl ? 2 : 0, panelWidth, scoreStartY, getContext().getString(R.string.time), displayTime);
 
         String displayWordCount = game.getWordCount() + "/" + game.getMaxWordCount();
