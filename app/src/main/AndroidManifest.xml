@@ -114,6 +114,13 @@
 			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
 		</activity>
 
+		<activity android:name=".LiveMatchActivity"
+			android:screenOrientation="portrait"
+			android:configChanges="orientation|keyboardHidden"
+			android:parentActivityName=".MainMenuActivity">
+			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
+		</activity>
+
 		<activity android:name=".NewGameModeActivity"
 			android:screenOrientation="portrait"
 			android:configChanges="orientation|keyboardHidden"

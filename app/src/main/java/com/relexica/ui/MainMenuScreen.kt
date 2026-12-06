@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -61,6 +62,7 @@ fun MainMenuScreen(
     onPickGameMode: () -> Unit,
     onPickWordList: () -> Unit,
     onMultiplayer: () -> Unit,
+    onLiveMatch: () -> Unit,
     onSettings: () -> Unit,
     onHighScores: () -> Unit,
     onAbout: () -> Unit,
@@ -165,6 +167,7 @@ fun MainMenuScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 UtilityButton(Icons.Rounded.Groups, "Multiplayer", onMultiplayer)
+                UtilityButton(Icons.Rounded.Wifi, "Live Match", onLiveMatch)
                 UtilityButton(Icons.Rounded.Settings, "Settings", onSettings)
                 UtilityButton(Icons.Rounded.Info, "About", onAbout)
             }

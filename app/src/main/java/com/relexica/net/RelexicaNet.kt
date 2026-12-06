@@ -78,4 +78,41 @@ object RelexicaNet {
         } else {
             null
         }
+
+    private external fun publishEvent(event: String)
+
+    private external fun pollEvents(): String
+
+    private external fun stopMatch()
+
+    /** Broadcast one event to the match's peers (no-op if no match is running). */
+    fun send(event: String) {
+        if (!loaded) return
+        try {
+            publishEvent(event)
+        } catch (t: Throwable) {
+            Log.w(TAG, "publishEvent() failed", t)
+        }
+    }
+
+    /** Drain events received from peers since the last call. */
+    fun poll(): List<String> {
+        if (!loaded) return emptyList()
+        return try {
+            pollEvents().split('\n').filter { it.isNotEmpty() }
+        } catch (t: Throwable) {
+            Log.w(TAG, "pollEvents() failed", t)
+            emptyList()
+        }
+    }
+
+    /** Leave the current match and tear the node down. */
+    fun leave() {
+        if (!loaded) return
+        try {
+            stopMatch()
+        } catch (t: Throwable) {
+            Log.w(TAG, "stopMatch() failed", t)
+        }
+    }
 }

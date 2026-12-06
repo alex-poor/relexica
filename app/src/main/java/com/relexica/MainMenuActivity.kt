@@ -71,6 +71,7 @@ class MainMenuActivity : AppCompatActivity() {
                     onPickGameMode = { startActivity(Intent(this, ChooseGameModeActivity::class.java)) },
                     onPickWordList = { startActivity(Intent(this, ChooseLexiconActivity::class.java)) },
                     onMultiplayer = { startActivity(Intent(this, NewMultiplayerActivity::class.java)) },
+                    onLiveMatch = { startActivity(Intent(this, LiveMatchActivity::class.java)) },
                     onSettings = {
                         startActivity(
                             Intent("com.relexica.action.CONFIGURE")
