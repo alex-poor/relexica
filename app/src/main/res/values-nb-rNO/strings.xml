@@ -166,7 +166,7 @@
     <string name="invite__multiplayer__description">Du har blitt invitert til flerspiller-Lexica:</string>
     <string name="invite__multiplayer__game_offline">Spille frakoblet\? Prøv å spille med penn og papir:</string>
     <string name="invite__dont_have_lexica_installed_web">Eller prøv Lexica i nettleseren (beta):</string>
-    <string name="invite__dont_have_lexica_installed">Har du ikke Lexica installert\? Hent det fra https://f-droid.org/en/packages/com.serwylo.lexica/</string>
+    <string name="invite__dont_have_lexica_installed">Har du ikke Lexica installert\? Hent det fra https://f-droid.org/en/packages/com.relexica/</string>
     <string name="whats_new_web_lexica">Her er vev-Lexica.</string>
     <string name="whats_new_web_lexica_description">Spesiell takk til @MattRCole for storverket i å bringe dette til live.
 \n

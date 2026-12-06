@@ -128,7 +128,7 @@
     <string name="multiplayer__share_invites">Partilhar convites</string>
     <string name="multiplayer__start_game">Iniciar jogo</string>
     <string name="invite__challenge__description">Encontrei %1$d palavras e marquei %2$d pontos nesse tabuleiro Lexica, Consegue vencer-me\?</string>
-    <string name="invite__dont_have_lexica_installed">Não tem o Lexica instalado\? Obtenha em https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Não tem o Lexica instalado\? Obtenha em https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="send_challenge_invite_to">Enviar desafio para…</string>
     <string name="send_multiplayer_invite_to">Enviar convite para…</string>
     <string name="pref_dict_es_description" tools:keep="@string/pref_dict_es_description">Inclui diacríticos: áéíóúüñ</string>

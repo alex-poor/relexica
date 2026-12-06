@@ -158,7 +158,7 @@
 \nC\'est un peu comme le mode multijoueur, mais pour les moments où vous venez de jouer à un tableau particulièrement intéressant ou stimulant et que vous pensez que vos amis vont apprécier.
 \n
 \nComme toujours, <a href="https://github.com/lexica/lexica/issues">les commentaires sont les bienvenus</a> sur la manière dont cette fonctionnalité peut être améliorée.</string>
-    <string name="invite__dont_have_lexica_installed">Vous n\'avez pas installé Lexica \? Téléchargez-le sur https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Vous n\'avez pas installé Lexica \? Téléchargez-le sur https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="whats_new_sharing">Partagez un défi !</string>
     <string name="share">Partager</string>
     <string name="back">Retour</string>

@@ -173,7 +173,7 @@
 \nПохоже на мультиплеер, но для случая, когда вам попалась особенно интересная или сложная игра, и вы думаете, чот она понравится вашим друзьям.
 \n
 \nКак обычно, мы ждем отзыв о том, как можно улучшить эту функцию, на &lt;a href=\"https://github.com/lexica/lexica/issues\"&gt;.</string>
-    <string name="invite__dont_have_lexica_installed">Не установлена Lexica\? Установите с https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Не установлена Lexica\? Установите с https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="whats_new_web_lexica">Представляем веб версию Lexica!</string>
     <string name="invite__challenge__description">В этой раскладке Lexica мне удалось найти %1$d слов и набрать %2$d очков, а вы сможете побить мой рекорд\?</string>
     <string name="invite__dont_have_lexica_installed_web">Или попробуйте Lexica для браузера (бета):</string>

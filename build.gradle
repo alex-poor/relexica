@@ -69,7 +69,7 @@ def languages = [
 languages.each { lang ->
 
     def langTask = task "buildDictionary_${lang}"(dependsOn: buildTrieBuilder, type: JavaExec) {
-        mainClass = 'com.serwylo.lexica.trie.TrieBuilderApp'
+        mainClass = 'com.relexica.trie.TrieBuilderApp'
         classpath 'libraries/trie-builder/build/libs/trie-builder-all.jar'
         args = [
                 lang,
@@ -87,7 +87,7 @@ languages.each { lang ->
     buildDictionaries.dependsOn << langTask
 
     task "analyseLanguage_${lang}"(dependsOn: [buildLanguageAnalysis, langTask], type: JavaExec) {
-        mainClass = 'com.serwylo.lexica.language.LanguageAnalysisApp'
+        mainClass = 'com.relexica.language.LanguageAnalysisApp'
         classpath 'libraries/language-analysis/build/libs/language-analysis-all.jar'
         args = [
                 lang,

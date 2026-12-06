@@ -129,12 +129,12 @@
 			android:exported="true">
 			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
 			<intent-filter>
-				<action android:name="com.serwylo.lexica.action.NEW_GAME" />
+				<action android:name="com.relexica.action.NEW_GAME" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
 			<intent-filter>
 				<category android:name="android.intent.category.DEFAULT" />
-				<action android:name="com.serwylo.lexica.action.RESTORE_GAME" />
+				<action android:name="com.relexica.action.RESTORE_GAME" />
 			</intent-filter>
         </activity>
 
@@ -143,7 +143,7 @@
 			android:configChanges="orientation|keyboardHidden"
 			android:exported="true">
 			<intent-filter>
-				<action android:name="com.serwylo.lexica.action.SCORE" />
+				<action android:name="com.relexica.action.SCORE" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
         </activity>
@@ -151,7 +151,7 @@
         <activity android:name=".SettingsActivity" android:exported="false" android:parentActivityName=".MainMenuActivity">
 			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
 			<intent-filter>
-				<action android:name="com.serwylo.lexica.action.CONFIGURE" />
+				<action android:name="com.relexica.action.CONFIGURE" />
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.PREFERENCES" />
 			</intent-filter>

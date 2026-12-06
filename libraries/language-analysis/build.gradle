@@ -16,6 +16,6 @@ dependencies {
 
 shadowJar {
     manifest {
-        attributes "Main-Class": "com.serwylo.lexica.language.LanguageAnalysisApp"
+        attributes "Main-Class": "com.relexica.language.LanguageAnalysisApp"
     }
 }

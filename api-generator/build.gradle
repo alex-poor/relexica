@@ -12,7 +12,7 @@ dependencies {
 
 tasks.register('generateApi', JavaExec) {
     dependsOn ":api-generator:classes"
-    mainClass = "com.serwylo.lexica.api.ApiGeneratorKt"
+    mainClass = "com.relexica.api.ApiGeneratorKt"
     classpath = sourceSets.main.runtimeClasspath
     args = [
             "../assets/dictionaries/",

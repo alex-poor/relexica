@@ -154,7 +154,7 @@
 \n
 \nKuten aina, <a href="https://github.com/lexica/lexica/issues">palaute on tervetullutta</a> siitä, miten tätä ominaisuutta voidaan parantaa.</string>
     <string name="dialog_end_game_confirm_title">Lopeta peli</string>
-    <string name="invite__dont_have_lexica_installed">Eikö Lexicaa ole asennettu\? Asenna se osoitteesta https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Eikö Lexicaa ole asennettu\? Asenna se osoitteesta https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="invite__multiplayer__game_offline">Haluatko pelata offline-tilassa\? Kokeile pelaamista kynällä ja paperilla:</string>
     <string name="share">Jaa</string>
     <string name="invalid_multiplayer_link">Vastaanotettu väärä moninpeli-/jakolinkki, et voi liittyä peliin. Varmista, että te molemmat käytätte Lexican uusinta versiota.</string>

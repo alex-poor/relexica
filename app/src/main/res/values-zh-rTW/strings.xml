@@ -159,7 +159,7 @@
     <string name="game_mode_legacy_description">用於早期版本的 Lexica</string>
     <string name="new_game_mode">新遊戲模式</string>
     <string name="invalid_multiplayer_link">收到不正確的多人遊戲／分享連結，無法加入遊戲。確保你們都正在使用最新版本的 Lexica。</string>
-    <string name="invite__dont_have_lexica_installed">還沒有安裝 Lexica？從 https://play.google.com/store/apps/details?id=com.serwylo.lexica 取得</string>
+    <string name="invite__dont_have_lexica_installed">還沒有安裝 Lexica？從 https://play.google.com/store/apps/details?id=com.relexica 取得</string>
     <string name="invite__dont_have_lexica_installed_web">或者在瀏覽器中嘗試 Lexica（測試版）：</string>
     <string name="send_multiplayer_invite_to">傳送邀請至…</string>
     <string name="invite__multiplayer__game_offline">想要離線遊玩嗎？嘗試使用筆和紙遊玩：</string>

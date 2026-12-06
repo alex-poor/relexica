@@ -114,7 +114,7 @@
     <string name="dialog_end_game_confirm_message">Naozaj chcete ukončiť túto hru?</string>
     <string name="invite__multiplayer__game_offline">Chcete hrať offline? Skúste hrať pomocou pera a papiera:</string>
     <string name="invite__challenge__description">Našiel som %1$d slov a získal %2$d bodov na tejto hracej ploche Lexica, dokážeš ma poraziť?</string>
-    <string name="invite__dont_have_lexica_installed">Nemáte nainštalovanú hru Lexica? Získajte ju z https://play.google.com/store/apps/details?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">Nemáte nainštalovanú hru Lexica? Získajte ju z https://play.google.com/store/apps/details?id=com.relexica</string>
     <string name="send_multiplayer_invite_to">Pošlite pozvánku…</string>
     <string name="pref_dict_es_solo_enne" tools:keep="@string/pref_dict_es_solo_enne">Ñ iba v Španielčine</string>
     <string name="pref_dict_es_description" tools:keep="@string/pref_dict_es_description">Obsahuje diakritiku: áéíóúüñ</string>

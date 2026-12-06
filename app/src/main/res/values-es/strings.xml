@@ -144,7 +144,7 @@
     <string name="dialog_end_game_confirm_message">¿Estás seguro de que quieres acabar la partida\?</string>
     <string name="share">Compartir</string>
     <string name="back">Atrás</string>
-    <string name="invite__dont_have_lexica_installed">¿No tienes Lexica instalado\? Consíguelo en https://play.google.com/store/apps/details\?id=com.serwylo.lexica</string>
+    <string name="invite__dont_have_lexica_installed">¿No tienes Lexica instalado\? Consíguelo en https://play.google.com/store/apps/details\?id=com.relexica</string>
     <string name="invite__dont_have_lexica_installed_web">O prueba Lexica en el navegador (beta):</string>
     <string name="send_challenge_invite_to">Enviar reto a…</string>
     <plurals name="num_available_words_in_game__tap_to_refresh">
