@@ -56,6 +56,10 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     private KeyboardTracker mKeyboardTracker;
     private Game game;
     private long timeRemainingInMillis;
+    private android.os.Vibrator vibrator;
+    private int lastBuzzSec = -1;
+    // Final-countdown signal window: pulse + buzz the timer in the last 10 seconds.
+    private static final long FINAL_SIGNAL_MS = 10000;
     private int redrawCount;
 
     private int width;
@@ -95,6 +99,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         mKeyboardTracker = new KeyboardTracker();
         timeRemainingInMillis = 0;
         redrawCount = 1;
+        vibrator = (android.os.Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
 
         p = new Paint();
         p.setTextAlign(Paint.Align.CENTER);
@@ -255,6 +260,9 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
         if (timeRemainingInMillis < 10000) {
             p.setColor(theme.game.timer.endForegroundColour);
+            // Pulse the bar as a final-seconds signal (alpha oscillates ~every 600ms).
+            double phase = (System.currentTimeMillis() % 600) / 600.0;
+            p.setAlpha((int) Math.min(255, 150 + 105 * Math.sin(phase * 2 * Math.PI) * 0.5 + 52));
         } else if (timeRemainingInMillis < 30000) {
             p.setColor(theme.game.timer.midForegroundColour);
         } else {
@@ -264,6 +272,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         long pixelWidth = width * timeRemainingInMillis / (game.getGameMode().getTimeLimitSeconds() * 1000);
 
         canvas.drawRect(isRtl ? width - pixelWidth : 0, height - theme.game.timer.height - theme.game.timer.borderWidth, isRtl ? width : pixelWidth, height, p);
+        p.setAlpha(255);
     }
 
     private FontHeightMeasurer fontHeights = new FontHeightMeasurer();
@@ -551,11 +560,37 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         boolean doRedraw = false;
 
         this.timeRemainingInMillis = timeRemainingInMillis;
+
+        // Final-countdown signal: in the last 10s keep redrawing so the timer bar
+        // pulses, and buzz once as each of the last few seconds ticks over.
+        if (!game.getGameMode().isUntimed() && timeRemainingInMillis > 0 && timeRemainingInMillis <= FINAL_SIGNAL_MS) {
+            doRedraw = true;
+            int sec = (int) Math.ceil(timeRemainingInMillis / 1000.0);
+            if (sec != lastBuzzSec && sec <= 5) {
+                buzz();
+            }
+            lastBuzzSec = sec;
+        }
+
         if (--redrawCount <= 0) {
             doRedraw = true;
         }
         if (doRedraw) {
             redraw();
+        }
+    }
+
+    private void buzz() {
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(45, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(45);
+            }
+        } catch (Exception ignored) {
         }
     }
 

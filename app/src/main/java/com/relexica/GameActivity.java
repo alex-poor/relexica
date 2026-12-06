@@ -234,7 +234,6 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
             return;
         }
         MatchManager.INSTANCE.sendScore(game.getScore());
-        MatchManager.INSTANCE.setSecondsRemaining((int) Math.ceil(game.getTimeRemainingInMillis() / 1000.0));
         // Announce newly found long words (≥6 letters); skip invalid ("+") entries.
         java.util.ListIterator<String> it = game.listIterator();
         while (it.hasNext()) {

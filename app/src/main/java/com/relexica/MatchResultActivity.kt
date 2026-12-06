@@ -49,6 +49,7 @@ class MatchResultActivity : AppCompatActivity() {
 @Composable
 private fun MatchResultScreen(onDone: () -> Unit) {
     val results by MatchManager.results.collectAsState()
+    val record by MatchManager.record.collectAsState()
     val myId = MatchManager.myId
 
     // Don't declare a winner until the opponents' finals are in, but don't wait
@@ -96,6 +97,17 @@ private fun MatchResultScreen(onDone: () -> Unit) {
                         Text("${i + 1}.  ${e.name}$you", style = MaterialTheme.typography.bodyLarge)
                         Text("${e.score}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                     }
+                }
+
+                record?.let { r ->
+                    Spacer(Modifier.height(24.dp))
+                    Text("Longest word", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        "${r.word.uppercase()} (${r.len})",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("by ${r.name}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
 

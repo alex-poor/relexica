@@ -34,15 +34,18 @@ object MatchManager {
     /** A match start: the shared board as a SharedGameData URI, and when to begin. */
     data class StartInfo(val dataUri: String, val startAt: Long)
 
-    /** A noteworthy long word found during the match (≥6 letters), or a record. */
+    /** A noteworthy long word found during the match (≥6 letters), or a record.
+     *  The banner shows only the length, never the word — it's a blind race. */
     data class Announcement(
         val name: String,
-        val word: String,
         val len: Int,
         val record: Boolean,
         val mine: Boolean,
         val ts: Long,
     )
+
+    /** The match's longest word and who found it — revealed at the end for kudos. */
+    data class RecordInfo(val name: String, val word: String, val len: Int)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -70,13 +73,13 @@ object MatchManager {
     private val _results = MutableStateFlow<List<ScoreEntry>>(emptyList())
     val results: StateFlow<List<ScoreEntry>> = _results
 
-    /** Seconds left in the running game, pushed by the game screen (-1 = unknown). */
-    private val _secondsRemaining = MutableStateFlow(-1)
-    val secondsRemaining: StateFlow<Int> = _secondsRemaining
-
     /** The latest long-word/record announcement to flash in the HUD. */
     private val _announcement = MutableStateFlow<Announcement?>(null)
     val announcement: StateFlow<Announcement?> = _announcement
+
+    /** The match's longest word so far (for the end-of-match kudos). */
+    private val _record = MutableStateFlow<RecordInfo?>(null)
+    val record: StateFlow<RecordInfo?> = _record
 
     /** Longest word (letters) seen this match — the record to beat. */
     private var recordLen = 0
@@ -127,7 +130,7 @@ object MatchManager {
         _scores.value = emptyList()
         _results.value = emptyList()
         _announcement.value = null
-        _secondsRemaining.value = -1
+        _record.value = null
         _start.value = null
         _status.value = Status.IDLE
         myId = null
@@ -151,7 +154,7 @@ object MatchManager {
         _scores.value = emptyList()
         _results.value = emptyList()
         _announcement.value = null
-        _secondsRemaining.value = -1
+        _record.value = null
     }
 
     /** Broadcast this player's current score, and record it locally so the
@@ -173,20 +176,16 @@ object MatchManager {
         RelexicaNet.send(o.toString())
     }
 
-    /** Push the running game's seconds remaining so the HUD can count down. */
-    fun setSecondsRemaining(secs: Int) {
-        _secondsRemaining.value = secs
-    }
-
     /** Announce a long word this player just found (expects [word] of ≥6 letters). */
     fun sendWord(word: String) {
         val me = myId ?: return
         val len = word.length
         val record = len > recordLen
-        if (record) recordLen = len
-        // Only flash our own word locally when it sets a record (avoid self-spam).
         if (record) {
-            _announcement.value = Announcement(myName, word, len, true, mine = true, ts = System.currentTimeMillis())
+            recordLen = len
+            _record.value = RecordInfo(myName, word, len)
+            // Only flash our own word locally when it sets a record (avoid self-spam).
+            _announcement.value = Announcement(myName, len, true, mine = true, ts = System.currentTimeMillis())
         }
         val o = JSONObject().put("t", "word").put("id", me).put("name", myName).put("w", word).put("len", len)
         RelexicaNet.send(o.toString())
@@ -243,14 +242,15 @@ object MatchManager {
             "word" -> {
                 val id = o.optString("id")
                 if (id.isEmpty() || id == myId) return
+                val name = o.optString("name", "?")
                 val word = o.optString("w")
                 val len = o.optInt("len", word.length)
                 val record = len > recordLen
-                if (record) recordLen = len
-                _announcement.value = Announcement(
-                    o.optString("name", "?"), word, len, record, mine = false,
-                    ts = System.currentTimeMillis(),
-                )
+                if (record) {
+                    recordLen = len
+                    _record.value = RecordInfo(name, word, len)
+                }
+                _announcement.value = Announcement(name, len, record, mine = false, ts = System.currentTimeMillis())
             }
         }
     }

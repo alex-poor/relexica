@@ -51,9 +51,8 @@ fun installRaceHud(view: ComposeView) {
 @Composable
 fun RaceHud() {
     val scores by MatchManager.scores.collectAsState()
-    val secs by MatchManager.secondsRemaining.collectAsState()
     val announcement by MatchManager.announcement.collectAsState()
-    if (scores.isEmpty() && secs < 0) return
+    if (scores.isEmpty()) return
 
     val myId = MatchManager.myId
     val topScore = if (scores.isEmpty()) 0 else scores.maxOf { it.score }
@@ -70,7 +69,6 @@ fun RaceHud() {
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (secs >= 0) Countdown(secs)
                 lanes.forEach { e ->
                     Lane(
                         label = if (e.id == myId) "${e.name} (you)" else e.name,
@@ -87,28 +85,6 @@ fun RaceHud() {
 }
 
 @Composable
-private fun Countdown(secs: Int) {
-    val urgent = secs in 0..10
-    val mm = secs / 60
-    val ss = secs % 60
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "TIME LEFT",
-            color = Color(0xFFBFC8DA),
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-            if (urgent) "$secs" else "%d:%02d".format(mm, ss),
-            color = if (urgent) Color(0xFFF26B1D) else Color.White, // Forkable orange when urgent
-            fontWeight = FontWeight.Bold,
-            fontSize = if (urgent) 24.sp else 18.sp,
-        )
-    }
-}
-
-@Composable
 private fun AnnouncementBanner(a: MatchManager.Announcement?) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(a?.ts) {
@@ -119,11 +95,12 @@ private fun AnnouncementBanner(a: MatchManager.Announcement?) {
         }
     }
     AnimatedVisibility(visible = visible && a != null, enter = fadeIn(), exit = fadeOut()) {
+        // Length only — never the word itself; it's a blind race.
         val text = when {
             a == null -> ""
-            a.record && a.mine -> "🏆 You set the record: ${a.word.uppercase()} (${a.len})"
-            a.record -> "🏆 ${a.name} set the record: ${a.word.uppercase()} (${a.len})"
-            else -> "🔥 ${a.name}: ${a.word.uppercase()} (${a.len})"
+            a.record && a.mine -> "🏆 You set the record: ${a.len} letters!"
+            a.record -> "🏆 ${a.name} set the record: ${a.len} letters!"
+            else -> "🔥 ${a.name} found a ${a.len}-letter word!"
         }
         Box(
             Modifier
