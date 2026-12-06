@@ -55,6 +55,7 @@ class MainMenuActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        android.util.Log.i("Relexica", "p2p native: " + (com.serwylo.lexica.net.RelexicaNet.version() ?: "unavailable"))
         setContent {
             RelexicaTheme {
                 val s = state

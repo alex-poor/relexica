@@ -156,3 +156,41 @@ afterEvaluate {
 repositories {
     mavenCentral()
 }
+
+// ---- Native p2p module (M7): build relexica-net via cargo-ndk into jniLibs ----
+// ARM only (p2panda/iroh is cross-compiled for arm; there is no x86 build), so the
+// core app still builds and runs on an x86 emulator without the .so — multiplayer
+// is simply unavailable there (RelexicaNet.isAvailable() is false). Skips cleanly
+// when the Rust toolchain is absent, so contributors don't need Rust to build.
+def cargoAvailable = {
+    try {
+        def p = ['cargo', '--version'].execute()
+        p.waitFor() == 0
+    } catch (ignored) {
+        false
+    }
+}()
+
+task cargoBuildNative(type: Exec) {
+    def rustDir = file("$rootDir/native/relexica-net")
+    def ndkDir = file("${android.sdkDirectory}/ndk").listFiles()?.sort()?.last()
+    workingDir rustDir
+    if (ndkDir != null) {
+        environment 'ANDROID_NDK_HOME', ndkDir.absolutePath
+    }
+    commandLine 'cargo', 'ndk',
+            '-t', 'arm64-v8a',
+            '-t', 'armeabi-v7a',
+            '-o', file("$projectDir/src/main/jniLibs").absolutePath,
+            'build', '--release'
+    inputs.dir new File(rustDir, "src")
+    inputs.file new File(rustDir, "Cargo.toml")
+    outputs.dir file("$projectDir/src/main/jniLibs")
+    onlyIf { cargoAvailable }
+}
+
+afterEvaluate {
+    tasks.matching { it.name ==~ /merge.*JniLibFolders/ }.configureEach {
+        dependsOn cargoBuildNative
+    }
+}
