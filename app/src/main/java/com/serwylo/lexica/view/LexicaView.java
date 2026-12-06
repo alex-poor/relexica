@@ -69,6 +69,13 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     private int boardWidth;
     private String currentWord;
 
+    // A brief, fading flash of the just-submitted word + its score, instead of a row that
+    // persists until the next finger press. The word still goes into the history list below.
+    private String flashWord;
+    private int flashScore;
+    private long flashUntil;
+    private static final long FLASH_MS = 1000;
+
     private Paint p;
     private Set<Integer> highlighted = new HashSet<>();
     private int maxWeight;
@@ -356,28 +363,24 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
         float pos = top + wordListPadding + currentWordHeight;
 
-        // If halfway through selecting the current word, then show that.
-        // Otherwise, show the last word that was selected.
+        // While tracing, show the word being formed. After release, briefly flash the
+        // just-submitted word + score (fading out) instead of leaving it on screen until the
+        // next finger press — the word is already recorded in the history list below.
         String bigWordToShow = currentWord;
         int scoreForBigWord = 0;
+        int bigWordAlpha = 255;
         p.setColor(theme.game.currentWordColour);
-        if (bigWordToShow == null) {
-            ListIterator<String> pastWords = game.listIterator();
-            if (pastWords.hasNext()) {
-                String lastWord = pastWords.next();
-                if (lastWord.startsWith("+")) {
-                    p.setColor(theme.game.previouslySelectedWordColour);
-                    bigWordToShow = lastWord.substring(1);
-                    scoreForBigWord = game.getWordScore(bigWordToShow);
-                } else if (game.isWord(lastWord)) {
-                    bigWordToShow = lastWord;
-                    scoreForBigWord = game.getWordScore(bigWordToShow);
-                } else {
-                    bigWordToShow = lastWord;
-                }
+        if (bigWordToShow == null && flashWord != null) {
+            long remaining = flashUntil - System.currentTimeMillis();
+            if (remaining > 0) {
+                bigWordToShow = flashWord;
+                scoreForBigWord = flashScore;
+                bigWordAlpha = (int) Math.max(0, Math.min(255, 255 * remaining / FLASH_MS));
+                p.setColor(theme.game.previouslySelectedWordColour);
+            } else {
+                flashWord = null;
             }
         }
-
 
         if (bigWordToShow != null) {
             p.setTextSize(theme.game.currentWordSize);
@@ -386,7 +389,9 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
             if (scoreForBigWord > 0) {
                 bigWordToShow = isLayoutRtl() ? "+" + scoreForBigWord + " " + bigWordToShow : bigWordToShow + " +" + scoreForBigWord;
             }
+            p.setAlpha(bigWordAlpha);
             canvas.drawText(game.getLanguage().toRepresentation(bigWordToShow).toUpperCase(game.getLanguage().getLocale()), width / 2f, pos, p);
+            p.setAlpha(255);
         }
 
 
@@ -689,6 +694,13 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
                 game.addWord(s);
                 currentWord = null;
+
+                // Flash the submitted word briefly instead of leaving it on screen.
+                if (game.isWord(s)) {
+                    flashWord = s;
+                    flashScore = game.getWordScore(s);
+                    flashUntil = System.currentTimeMillis() + FLASH_MS;
+                }
             }
 
             reset();
