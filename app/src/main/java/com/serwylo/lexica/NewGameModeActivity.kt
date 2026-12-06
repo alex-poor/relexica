@@ -90,6 +90,7 @@ private fun NewGameModeScreen(
 
     var label by remember { mutableStateOf("") }
     var timeText by remember { mutableStateOf("3") }
+    var noTimeLimit by remember { mutableStateOf(false) }
     var boardSize by remember { mutableStateOf(16) }
     var minWordLength by remember { mutableStateOf(3) }
     var scoreType by remember { mutableStateOf(GameMode.SCORE_WORDS) }
@@ -99,11 +100,17 @@ private fun NewGameModeScreen(
     fun error(msg: String) = scope.launch { snackbar.showMessage(msg) }
 
     fun save() {
-        val minutes = timeText.toIntOrNull()
         if (label.isBlank()) { error("Please give this mode a name."); return }
-        if (minutes == null) { error("Time limit must be set."); return }
-        if (minutes <= 0) { error("Time limit is too short."); return }
-        if (minutes * 60 > MAX_TIME_LIMIT_SECONDS) { error("Time limit is too large."); return }
+        val timeLimitSeconds: Int
+        if (noTimeLimit) {
+            timeLimitSeconds = 0
+        } else {
+            val minutes = timeText.toIntOrNull()
+            if (minutes == null) { error("Time limit must be set."); return }
+            if (minutes <= 0) { error("Time limit is too short."); return }
+            if (minutes * 60 > MAX_TIME_LIMIT_SECONDS) { error("Time limit is too large."); return }
+            timeLimitSeconds = minutes * 60
+        }
         val hintMode = when {
             hintCount && hintColour -> "hint_both"
             hintColour -> "hint_colour"
@@ -116,7 +123,7 @@ private fun NewGameModeScreen(
                 type = GameMode.Type.CUSTOM,
                 customLabel = label.trim(),
                 boardSize = boardSize,
-                timeLimitSeconds = minutes * 60,
+                timeLimitSeconds = timeLimitSeconds,
                 minWordLength = minWordLength,
                 scoreType = scoreType,
                 hintMode = hintMode,
@@ -164,14 +171,17 @@ private fun NewGameModeScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = timeText,
-                onValueChange = { timeText = it.filter(Char::isDigit) },
-                label = { Text("Time limit (minutes)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ToggleRow("No time limit", noTimeLimit) { noTimeLimit = it }
+            if (!noTimeLimit) {
+                OutlinedTextField(
+                    value = timeText,
+                    onValueChange = { timeText = it.filter(Char::isDigit) },
+                    label = { Text("Time limit (minutes)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             Segmented(
                 eyebrow = "BOARD SIZE",
