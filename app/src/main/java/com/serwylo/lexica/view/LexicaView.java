@@ -61,6 +61,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     private int width;
     private int height;
     private int gridsize;
+    private int boardTop;
     private float boxsize;
 
     private final ThemeProperties theme;
@@ -129,8 +130,17 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
         boxsize = ((float) gridsize) / boardWidth;
 
+        // Centre the board vertically in the space above the score/timer footer, rather than
+        // pinning it to the top.
+        float headingHeight = fontHeights.getHeight(theme.game.score.headingTextSize);
+        float valueHeight = fontHeights.getHeight(theme.game.score.textSize);
+        float scoreHeight = theme.game.score.padding + headingHeight + theme.game.score.padding / 2f + valueHeight + theme.game.score.padding;
+        float totalTimerHeight = theme.game.timer.borderWidth * 2 + theme.game.timer.height;
+        float scoreAreaTop = height - totalTimerHeight - scoreHeight;
+        boardTop = Math.max(theme.padding, Math.round((scoreAreaTop - gridsize) / 2f));
+
         if (mFingerTracker != null) {
-            mFingerTracker.boundBoard(theme.padding + gridsize, theme.padding + theme.game.timer.height + gridsize);
+            mFingerTracker.boundBoard(theme.padding, boardTop, gridsize);
         }
     }
 
@@ -141,10 +151,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     }
 
     private void drawBoard(Canvas canvas) {
-        int topOfGrid = theme.padding;
-
-        p.setColor(0x00ff00);
-        canvas.drawRect(0, 0, 100, 200, p);
+        int topOfGrid = boardTop;
 
         // Draw boxes
         for (int i = 0; i < game.getBoard().getSize(); i++) {
@@ -425,7 +432,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         float scoreStartY = height - totalTimerHeight - scoreHeight;
         float panelWidth = width / 3f;
 
-        drawWordList(canvas, isRtl, boardWidth * boxsize, scoreStartY);
+        drawWordList(canvas, isRtl, boardTop + boardWidth * boxsize, scoreStartY);
 
         long secRemaining = timeRemainingInMillis / 1000;
         long mins = secRemaining / 60;
@@ -654,11 +661,11 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
             return d_squared < radius_squared;
         }
 
-        void boundBoard(int w, int h) {
-            left = theme.padding;
-            top = theme.padding;
-            width = w;
-            height = h;
+        void boundBoard(int boardLeft, int boardTop, int size) {
+            left = boardLeft;
+            top = boardTop;
+            width = size;
+            height = size;
 
             box_width = width / boardWidth;
 
