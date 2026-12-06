@@ -1,0 +1,66 @@
+# Relexica — modernisation plan
+
+A modern, native **English-only** Android rebuild of [Lexica](https://github.com/lexica/lexica),
+forked from upstream at commit `4a71963`.
+
+**Licence:** GPL‑3.0 (inherited from upstream and retained — see `GPL-3` / `LICENSES`).
+Original authors: Rev. Johnny Healey (Lexic), Peter Serwylo (Lexica). This fork keeps the
+full upstream git history and copyright notices as GPLv3 requires.
+
+## Why this fork exists
+- Upstream native app is **maintenance-only**: last feature release v3.13.0 (Feb 2024),
+  last APK v3.13.1 (Jul 2024). A mid‑2025 dependency/tooling refresh landed on `master`
+  (now `compileSdk`/`targetSdk` 35) but was never released.
+- The actively developed line, [`web-lexica`](https://github.com/lexica/web-lexica), is a
+  **React/Vite PWA**, not a native app, and has no plan to become one — its "Android support"
+  only deep-links into the old APK. A modern **native** mobile Lexica is unoccupied territory.
+- Modern Android breaks the released build (e.g. settings crash, issue #411).
+
+## Keep vs. strip
+
+| Module | Role | Decision |
+|---|---|---|
+| `libraries/trie` | Trie dictionary + `Language` subclasses (letter distributions, Scrabble scores) | **Keep** |
+| `libraries/liblexica` | Core game logic (board, word solver, scoring) | **Keep** |
+| `libraries/trie-builder` | Build-time dictionary→trie compiler | **Keep** (tooling) |
+| `libraries/language-analysis` | Generates letter-probability tables | **Keep** — re-run for the new English list |
+| `app/` | Activities/UI (Java + Kotlin) | **Modernise incrementally** |
+
+**Strip for English-only:** non-English files in `assets/dictionaries/` (keep/replace
+`en_GB`, `en_US`), non-English `Language` subclasses, and the Weblate/translation infra.
+
+## Android fixes (the "unusable" breakage)
+- **#411 settings crash** — `ActivityNotFoundException` on implicit intent
+  `com.serwylo.lexica.action.CONFIGURE`. Fix: explicit intent. **Verify first** whether the
+  unreleased SDK‑35 bump on `master` already resolves it.
+- **#419** — lifecycle/memory leaks; cleanup, non-blocking.
+- Baseline: `minSdk 21`, `compileSdk`/`targetSdk 35`.
+
+## English word list (the "official list" goal)
+Upstream English is **GNU Aspell `en_GB`/`en_US`** — a *spellcheck* list, root cause of
+word-quality complaints (#58, #180, #313). Plan:
+- Replace with a **game-tuned open list**: **ENABLE** (public domain) or **SCOWL/12dicts**
+  (permissive, size-tiered). 12dicts is what issue #58 recommends.
+- **Re-run `language-analysis`** to regenerate letter distributions + board-generation
+  probabilities for the chosen list.
+- Keep a slot to drop in licensed **Collins (CSW)/TWL/NWL** later for a "tournament-official"
+  mode. Per-language tagging already exists via the `Language` abstraction.
+
+## Borrow from web-lexica (reference, reimplement natively)
+- **Lexicle** — Wordle-style mode (`src/pages/Lexicle.tsx`).
+- **Screen map:** Home · GameModes · NewGameMode · Preferences · SavedGames · Lexicons ·
+  Results (word definitions + board rotation) · letter hints with low-contrast dead letters.
+- **Solarized** theme option.
+
+## Milestones
+1. ✅ Scaffold `relexica` as a GPLv3 fork from upstream `master`; add this plan.
+2. Build `master` HEAD; run on an **Android 16 emulator**; confirm #411 reproduces (or is already fixed by the SDK‑35 bump).
+3. Strip to English-only.
+4. Swap English word list → ENABLE/12dicts; regenerate distributions via `language-analysis`.
+5. Fix Android breakage (#411, #419).
+6. UI modernisation + Lexicle mode, informed by web-lexica.
+
+## Open decisions
+- Word-list source: **ENABLE vs SCOWL/12dicts** (and which size tier).
+- UI strategy: incremental XML modernisation vs. Jetpack Compose rewrite.
+- Package id / branding (upstream is `com.serwylo.lexica`).
