@@ -38,7 +38,10 @@ class GameDetailsView @JvmOverloads constructor(
     fun setGameMode(gameMode: GameMode) {
 
         val boardWidth = sqrt(gameMode.boardSize.toDouble()).toInt()
-        binding.statusTime.setText(context.resources.getQuantityString(R.plurals.num_minutes, gameMode.timeLimitSeconds / 60, gameMode.timeLimitSeconds / 60))
+        binding.statusTime.setText(
+            if (gameMode.isUntimed()) "∞" // ∞ — no time limit
+            else context.resources.getQuantityString(R.plurals.num_minutes, gameMode.timeLimitSeconds / 60, gameMode.timeLimitSeconds / 60)
+        )
         binding.statusBoardSize.setText("${boardWidth}x${boardWidth}")
         binding.statusScoreType.setText(if (gameMode.scoreType == "W") context.getString(R.string.word_length) else context.getString(R.string.letter_points))
         binding.statusMinLength.setText("≥ " + gameMode.minWordLength) // TODO: RTL

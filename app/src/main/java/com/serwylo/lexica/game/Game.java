@@ -492,6 +492,13 @@ public class Game implements Synchronizer.Counter {
 
     public long tick() {
 
+        // Untimed modes (e.g. Marathon) never end on the clock. Return a positive value so the
+        // Synchronizer never finalises the game, until the player explicitly ends it (endNow()
+        // sets the status to finished, after which we return 0 to trigger the final event).
+        if (gameMode.isUntimed()) {
+            return status == GameStatus.GAME_FINISHED ? 0 : 1;
+        }
+
         // It isn't jsut the tick which lowers this, the endGame functionality does too, so check first.
         if (timeRemainingInMillis <= 0) {
             status = GameStatus.GAME_FINISHED;
@@ -528,6 +535,11 @@ public class Game implements Synchronizer.Counter {
     }
 
     public void endNow() {
+        // For untimed modes the clock is not what ends the game, so mark it finished directly;
+        // the next tick() then returns 0 and the Synchronizer fires the final event.
+        if (gameMode.isUntimed()) {
+            status = GameStatus.GAME_FINISHED;
+        }
         timeRemainingInMillis = 0;
     }
 

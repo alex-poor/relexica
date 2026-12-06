@@ -61,12 +61,20 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     private int width;
     private int height;
     private int gridsize;
+    private int boardTop;
     private float boxsize;
 
     private final ThemeProperties theme;
 
     private int boardWidth;
     private String currentWord;
+
+    // A brief, fading flash of the just-submitted word + its score, instead of a row that
+    // persists until the next finger press. The word still goes into the history list below.
+    private String flashWord;
+    private int flashScore;
+    private long flashUntil;
+    private static final long FLASH_MS = 1000;
 
     private Paint p;
     private Set<Integer> highlighted = new HashSet<>();
@@ -129,8 +137,17 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
         boxsize = ((float) gridsize) / boardWidth;
 
+        // Centre the board vertically in the space above the score/timer footer, rather than
+        // pinning it to the top.
+        float headingHeight = fontHeights.getHeight(theme.game.score.headingTextSize);
+        float valueHeight = fontHeights.getHeight(theme.game.score.textSize);
+        float scoreHeight = theme.game.score.padding + headingHeight + theme.game.score.padding / 2f + valueHeight + theme.game.score.padding;
+        float totalTimerHeight = theme.game.timer.borderWidth * 2 + theme.game.timer.height;
+        float scoreAreaTop = height - totalTimerHeight - scoreHeight;
+        boardTop = Math.max(theme.padding, Math.round((scoreAreaTop - gridsize) / 2f));
+
         if (mFingerTracker != null) {
-            mFingerTracker.boundBoard(theme.padding + gridsize, theme.padding + theme.game.timer.height + gridsize);
+            mFingerTracker.boundBoard(theme.padding, boardTop, gridsize);
         }
     }
 
@@ -141,10 +158,7 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     }
 
     private void drawBoard(Canvas canvas) {
-        int topOfGrid = theme.padding;
-
-        p.setColor(0x00ff00);
-        canvas.drawRect(0, 0, 100, 200, p);
+        int topOfGrid = boardTop;
 
         // Draw boxes
         for (int i = 0; i < game.getBoard().getSize(); i++) {
@@ -229,6 +243,11 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
     }
 
     private void drawTimer(Canvas canvas, boolean isRtl) {
+        // Untimed modes (e.g. Marathon) show no countdown bar.
+        if (game.getGameMode().isUntimed()) {
+            return;
+        }
+
         // Background for timer. Depending on the theme, may be the same colour as the rest
         // of the background.
         p.setColor(theme.game.timer.backgroundColour);
@@ -344,28 +363,24 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
         float pos = top + wordListPadding + currentWordHeight;
 
-        // If halfway through selecting the current word, then show that.
-        // Otherwise, show the last word that was selected.
+        // While tracing, show the word being formed. After release, briefly flash the
+        // just-submitted word + score (fading out) instead of leaving it on screen until the
+        // next finger press — the word is already recorded in the history list below.
         String bigWordToShow = currentWord;
         int scoreForBigWord = 0;
+        int bigWordAlpha = 255;
         p.setColor(theme.game.currentWordColour);
-        if (bigWordToShow == null) {
-            ListIterator<String> pastWords = game.listIterator();
-            if (pastWords.hasNext()) {
-                String lastWord = pastWords.next();
-                if (lastWord.startsWith("+")) {
-                    p.setColor(theme.game.previouslySelectedWordColour);
-                    bigWordToShow = lastWord.substring(1);
-                    scoreForBigWord = game.getWordScore(bigWordToShow);
-                } else if (game.isWord(lastWord)) {
-                    bigWordToShow = lastWord;
-                    scoreForBigWord = game.getWordScore(bigWordToShow);
-                } else {
-                    bigWordToShow = lastWord;
-                }
+        if (bigWordToShow == null && flashWord != null) {
+            long remaining = flashUntil - System.currentTimeMillis();
+            if (remaining > 0) {
+                bigWordToShow = flashWord;
+                scoreForBigWord = flashScore;
+                bigWordAlpha = (int) Math.max(0, Math.min(255, 255 * remaining / FLASH_MS));
+                p.setColor(theme.game.previouslySelectedWordColour);
+            } else {
+                flashWord = null;
             }
         }
-
 
         if (bigWordToShow != null) {
             p.setTextSize(theme.game.currentWordSize);
@@ -374,7 +389,9 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
             if (scoreForBigWord > 0) {
                 bigWordToShow = isLayoutRtl() ? "+" + scoreForBigWord + " " + bigWordToShow : bigWordToShow + " +" + scoreForBigWord;
             }
+            p.setAlpha(bigWordAlpha);
             canvas.drawText(game.getLanguage().toRepresentation(bigWordToShow).toUpperCase(game.getLanguage().getLocale()), width / 2f, pos, p);
+            p.setAlpha(255);
         }
 
 
@@ -420,12 +437,14 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
         float scoreStartY = height - totalTimerHeight - scoreHeight;
         float panelWidth = width / 3f;
 
-        drawWordList(canvas, isRtl, boardWidth * boxsize, scoreStartY);
+        drawWordList(canvas, isRtl, boardTop + boardWidth * boxsize, scoreStartY);
 
         long secRemaining = timeRemainingInMillis / 1000;
         long mins = secRemaining / 60;
         long secs = secRemaining % 60;
-        String displayTime = mins + ":" + (secs < 10 ? "0" : "") + secs;
+        String displayTime = game.getGameMode().isUntimed()
+                ? "∞" // ∞ — untimed (e.g. Marathon)
+                : mins + ":" + (secs < 10 ? "0" : "") + secs;
         drawScorePanel(canvas, isRtl ? 2 : 0, panelWidth, scoreStartY, getContext().getString(R.string.time), displayTime);
 
         String displayWordCount = game.getWordCount() + "/" + game.getMaxWordCount();
@@ -647,11 +666,11 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
             return d_squared < radius_squared;
         }
 
-        void boundBoard(int w, int h) {
-            left = theme.padding;
-            top = theme.padding;
-            width = w;
-            height = h;
+        void boundBoard(int boardLeft, int boardTop, int size) {
+            left = boardLeft;
+            top = boardTop;
+            width = size;
+            height = size;
 
             box_width = width / boardWidth;
 
@@ -675,6 +694,13 @@ public class LexicaView extends View implements Synchronizer.Event, Game.RotateH
 
                 game.addWord(s);
                 currentWord = null;
+
+                // Flash the submitted word briefly instead of leaving it on screen.
+                if (game.isWord(s)) {
+                    flashWord = s;
+                    flashScore = game.getWordScore(s);
+                    flashUntil = System.currentTimeMillis() + FLASH_MS;
+                }
             }
 
             reset();
