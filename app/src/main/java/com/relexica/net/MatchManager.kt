@@ -127,9 +127,12 @@ object MatchManager {
         _results.value = emptyList()
     }
 
-    /** Broadcast this player's current score. */
+    /** Broadcast this player's current score, and record it locally so the
+     *  scoreboard shows our own lane alongside opponents'. */
     fun sendScore(score: Int) {
         val me = myId ?: return
+        scoreMap[me] = ScoreEntry(me, myName, score)
+        _scores.value = scoreMap.values.sortedByDescending { it.score }
         val o = JSONObject().put("t", "score").put("id", me).put("name", myName).put("s", score)
         RelexicaNet.send(o.toString())
     }
