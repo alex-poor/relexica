@@ -57,7 +57,10 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
 
     // Live multiplayer (M7): broadcast our score and show opponents' live.
     private boolean multiplayer;
+    private long matchStartAt;
     private TextView opponentHud;
+    private TextView countdownOverlay;
+    private boolean countingDown;
     private final Handler hudHandler = new Handler(Looper.getMainLooper());
     private final Runnable hudTick = new Runnable() {
         @Override
@@ -126,6 +129,7 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
                         : Game.generateGame(this, gameMode, language);
 
                     multiplayer = getIntent().getBooleanExtra("multiplayer", false);
+                    matchStartAt = getIntent().getLongExtra("matchStartAt", 0);
 
                     setupGameView(game);
                     break;
@@ -248,6 +252,43 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
         }
     }
 
+    /** Hold the game until the shared start time, counting 3·2·1 so both begin together. */
+    private void beginCountdown() {
+        if (countingDown) {
+            return;
+        }
+        countingDown = true;
+        if (countdownOverlay == null) {
+            countdownOverlay = new TextView(this);
+            countdownOverlay.setGravity(Gravity.CENTER);
+            countdownOverlay.setTextColor(0xFFFFFFFF);
+            countdownOverlay.setTextSize(80f);
+            countdownOverlay.setBackgroundColor(0xCC000000);
+            gameWrapper.addView(countdownOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        countdownTick();
+    }
+
+    private void countdownTick() {
+        long remaining = matchStartAt - System.currentTimeMillis();
+        if (remaining <= 0) {
+            if (countdownOverlay != null) {
+                gameWrapper.removeView(countdownOverlay);
+                countdownOverlay = null;
+            }
+            countingDown = false;
+            if (game.getStatus() == Game.GameStatus.GAME_STARTING) {
+                game.start();
+                synch.start();
+            }
+            return;
+        }
+        int secs = (int) Math.ceil(remaining / 1000.0);
+        countdownOverlay.setText(String.valueOf(secs));
+        hudHandler.postDelayed(this::countdownTick, 150);
+    }
+
     private void saveGamePersistent() {
         if (game.getStatus() == Game.GameStatus.GAME_RUNNING) {
             game.pause();
@@ -270,7 +311,8 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
 
     public void onPause() {
         super.onPause();
-        hudHandler.removeCallbacks(hudTick);
+        hudHandler.removeCallbacksAndMessages(null);
+        countingDown = false;
         synch.abort();
         saveGamePersistent();
     }
@@ -289,8 +331,12 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
 
         switch (game.getStatus()) {
             case GAME_STARTING:
-                game.start();
-                synch.start();
+                if (multiplayer && matchStartAt > System.currentTimeMillis() + 250) {
+                    beginCountdown();
+                } else {
+                    game.start();
+                    synch.start();
+                }
                 break;
             case GAME_PAUSED:
                 game.unpause();

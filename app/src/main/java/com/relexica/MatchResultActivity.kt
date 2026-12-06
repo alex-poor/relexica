@@ -77,11 +77,13 @@ private fun MatchResultScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Text("Waiting for the other player's score…")
             } else {
-                val winner = results.maxByOrNull { it.score }
+                val top = results.maxByOrNull { it.score }
+                val tie = top != null && results.count { it.score == top.score } > 1
                 val banner = when {
-                    winner == null -> "Match over"
-                    winner.id == myId -> "You win! 🏆"
-                    else -> "${winner.name} wins 🏆"
+                    top == null -> "Match over"
+                    tie -> "It's a tie!"
+                    top.id == myId -> "You win! 🏆"
+                    else -> "${top.name} wins 🏆"
                 }
                 Text(banner, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(24.dp))
