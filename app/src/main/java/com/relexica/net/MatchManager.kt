@@ -56,8 +56,13 @@ object MatchManager {
     private val _start = MutableStateFlow<StartInfo?>(null)
     val start: StateFlow<StartInfo?> = _start
 
+    /** Final scores reported at the end of a match, highest first. */
+    private val _results = MutableStateFlow<List<ScoreEntry>>(emptyList())
+    val results: StateFlow<List<ScoreEntry>> = _results
+
     private val peerMap = linkedMapOf<String, Peer>()
     private val scoreMap = linkedMapOf<String, ScoreEntry>()
+    private val resultMap = linkedMapOf<String, ScoreEntry>()
     private var loop: Job? = null
 
     /** Join the match [code] as [name] (region [cc]). Non-blocking; idempotent. */
@@ -95,8 +100,10 @@ object MatchManager {
         loop = null
         peerMap.clear()
         scoreMap.clear()
+        resultMap.clear()
         _peers.value = emptyList()
         _scores.value = emptyList()
+        _results.value = emptyList()
         _start.value = null
         _status.value = Status.IDLE
         myId = null
@@ -105,16 +112,34 @@ object MatchManager {
 
     /** Host: start the match on the shared board [dataUri] (a SharedGameData URI). */
     fun hostStart(dataUri: String) {
+        clearRound()
         val at = System.currentTimeMillis() + START_COUNTDOWN_MS
         val o = JSONObject().put("t", "start").put("at", at).put("data", dataUri)
         RelexicaNet.send(o.toString())
         _start.value = StartInfo(dataUri, at)
     }
 
+    /** Clear per-round scores/results so a new match starts clean. */
+    private fun clearRound() {
+        scoreMap.clear()
+        resultMap.clear()
+        _scores.value = emptyList()
+        _results.value = emptyList()
+    }
+
     /** Broadcast this player's current score. */
     fun sendScore(score: Int) {
         val me = myId ?: return
         val o = JSONObject().put("t", "score").put("id", me).put("name", myName).put("s", score)
+        RelexicaNet.send(o.toString())
+    }
+
+    /** Broadcast this player's final score at the end of the match. */
+    fun sendResult(score: Int) {
+        val me = myId ?: return
+        resultMap[me] = ScoreEntry(me, myName, score)
+        _results.value = resultMap.values.sortedByDescending { it.score }
+        val o = JSONObject().put("t", "result").put("id", me).put("name", myName).put("s", score)
         RelexicaNet.send(o.toString())
     }
 
@@ -154,8 +179,16 @@ object MatchManager {
                 if (_start.value != null) return
                 val data = o.optString("data")
                 if (data.isNotEmpty()) {
+                    clearRound()
                     _start.value = StartInfo(data, o.optLong("at", now))
                 }
+            }
+
+            "result" -> {
+                val id = o.optString("id")
+                if (id.isEmpty() || id == myId) return
+                resultMap[id] = ScoreEntry(id, o.optString("name", "?"), o.optInt("s", 0))
+                _results.value = resultMap.values.sortedByDescending { it.score }
             }
         }
     }
