@@ -19,12 +19,16 @@ package com.relexica;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -39,6 +43,7 @@ import com.relexica.db.GameMode;
 import com.relexica.db.ResultRepository;
 import com.relexica.game.Game;
 import com.relexica.lang.Language;
+import com.relexica.net.MatchManager;
 import com.relexica.view.LexicaView;
 
 public class GameActivity extends AppCompatActivity implements Synchronizer.Finalizer {
@@ -49,6 +54,18 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
     private Game game;
     private FrameLayout gameWrapper;
     private Toolbar toolbar;
+
+    // Live multiplayer (M7): broadcast our score and show opponents' live.
+    private boolean multiplayer;
+    private TextView opponentHud;
+    private final Handler hudHandler = new Handler(Looper.getMainLooper());
+    private final Runnable hudTick = new Runnable() {
+        @Override
+        public void run() {
+            updateMultiplayerHud();
+            hudHandler.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -107,6 +124,8 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
                     game = board != null
                         ? new Game(this, gameMode, language, board)
                         : Game.generateGame(this, gameMode, language);
+
+                    multiplayer = getIntent().getBooleanExtra("multiplayer", false);
 
                     setupGameView(game);
                     break;
@@ -191,6 +210,42 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
 
         gameWrapper.removeAllViews();
         gameWrapper.addView(lv, lp);
+
+        if (multiplayer) {
+            opponentHud = new TextView(this);
+            opponentHud.setTextColor(0xFFFFFFFF);
+            opponentHud.setShadowLayer(4f, 0f, 0f, 0xFF000000);
+            opponentHud.setTextSize(16f);
+            opponentHud.setPadding(28, 20, 28, 20);
+            FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hp.gravity = Gravity.TOP | Gravity.END;
+            gameWrapper.addView(opponentHud, hp);
+        }
+    }
+
+    /** Broadcast our running score and render opponents' latest scores. */
+    private void updateMultiplayerHud() {
+        if (!multiplayer || game == null) {
+            return;
+        }
+        if (game.getStatus() == Game.GameStatus.GAME_RUNNING) {
+            MatchManager.INSTANCE.sendScore(game.getScore());
+        }
+        String myId = MatchManager.INSTANCE.getMyId();
+        StringBuilder sb = new StringBuilder();
+        for (MatchManager.ScoreEntry e : MatchManager.INSTANCE.getScores().getValue()) {
+            if (myId != null && myId.equals(e.getId())) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(e.getName()).append("  ").append(e.getScore());
+        }
+        if (opponentHud != null) {
+            opponentHud.setText(sb.toString());
+        }
     }
 
     private void saveGamePersistent() {
@@ -215,12 +270,17 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
 
     public void onPause() {
         super.onPause();
+        hudHandler.removeCallbacks(hudTick);
         synch.abort();
         saveGamePersistent();
     }
 
     public void onResume() {
         super.onResume();
+        if (multiplayer) {
+            hudHandler.removeCallbacks(hudTick);
+            hudHandler.post(hudTick);
+        }
         if (game == null) {
             Toast.makeText(this, R.string.error_restoring_game, Toast.LENGTH_SHORT).show();;
             NavUtils.navigateUpFromSameTask(this);
