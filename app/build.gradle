@@ -24,6 +24,10 @@ android {
             minifyEnabled = false
             shrinkResources = false
         }
+        debug {
+            // Install alongside a real Lexica without a signature/package clash.
+            applicationIdSuffix ".relexica"
+        }
     }
 
     buildFeatures {
