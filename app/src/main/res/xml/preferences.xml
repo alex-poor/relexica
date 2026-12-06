@@ -14,6 +14,12 @@
 		android:iconSpaceReserved="false"
 	/>
 
+	<Preference
+		android:key="appLanguage"
+		android:title="@string/pref_app_language"
+		android:summary="@string/pref_app_language_summary"
+		android:iconSpaceReserved="false" />
+
 	<CheckBoxPreference
 		android:iconSpaceReserved="false"
 		android:key="soundsEnabled"
