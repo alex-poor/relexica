@@ -1,7 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">@color/orange_2</color>
-    <color name="colorPrimaryDark">@color/orange_1</color>
+    <!-- Forkable brand palette (see ~/projects/forkable/brand/tokens.css) -->
+    <color name="fk_navy">#14213D</color>
+    <color name="fk_navy_dark">#0D1322</color>
+    <color name="fk_orange">#F26B1D</color>
+    <color name="fk_orange_bright">#FF8A46</color>
+    <color name="fk_blue">#1F6FD6</color>
+    <color name="fk_blue_bright">#5C9BF0</color>
+    <color name="fk_paper">#F5F7FA</color>
+    <color name="fk_surface">#FFFFFF</color>
+    <color name="fk_surface_dark">#141B2D</color>
+    <color name="fk_ink">#E8ECF5</color>
+    <color name="fk_muted">#5A6478</color>
+    <color name="fk_muted_dark">#9AA4BD</color>
+    <color name="fk_line">#DDE2EC</color>
+    <color name="fk_line_dark">#273044</color>
+
+    <!-- Base Material colours now map to the Forkable brand: navy chrome, orange accent -->
+    <color name="colorPrimary">@color/fk_navy</color>
+    <color name="colorPrimaryDark">@color/fk_navy_dark</color>
 
     <color name="gradient_yellow_to_red_4">#f94828</color>
     <color name="gradient_yellow_to_red_3">#fd8d3c</color>

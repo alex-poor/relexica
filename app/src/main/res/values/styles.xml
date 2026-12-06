@@ -97,15 +97,22 @@
     </style>
 
     <style name="AppTheme.Dark.Base" parent="Theme.MaterialComponents.NoActionBar">
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorPrimary">@color/fk_surface_dark</item>
+        <item name="colorPrimaryDark">@color/fk_navy_dark</item>
+        <item name="colorOnPrimary">@color/fk_ink</item>
+        <item name="colorSecondary">@color/fk_orange_bright</item>
+        <item name="colorOnSecondary">@color/fk_navy</item>
+        <item name="colorAccent">@color/fk_orange_bright</item>
+        <item name="android:colorBackground">@color/fk_navy_dark</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="fontFamily">@font/figtree</item>
         <item name="actionBarStyle">@style/Widget.AppCompat.ActionBar.Solid</item>
         <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat.Dark</item>
 
-        <item name="board__tile__foreground_colour">@color/yellow_1</item>
-        <item name="board__tile__background_colour">@color/grey_2</item>
-        <item name="board__tile__border_colour">@color/yellow_1</item>
-        <item name="board__tile__highlight_colour">@color/orange_2</item>
+        <item name="board__tile__foreground_colour">@color/fk_ink</item>
+        <item name="board__tile__background_colour">@color/fk_surface_dark</item>
+        <item name="board__tile__border_colour">@color/fk_line_dark</item>
+        <item name="board__tile__highlight_colour">@color/fk_orange_bright</item>
         <item name="board__has_outer_border">true</item>
 
         <item name="board__hint_mode_colour_0">@color/gradient_dark_red_0</item>
@@ -113,32 +120,32 @@
         <item name="board__hint_mode_colour_2">@color/gradient_dark_red_2</item>
         <item name="board__hint_mode_colour_3">@color/gradient_dark_red_3</item>
         <item name="board__hint_mode_colour_4">@color/gradient_dark_red_4</item>
-        <item name="board__hint_mode_unusable_letter_colour">@color/grey_3</item>
-        <item name="board__hint_mode_unusable_letter_background_colour">@color/white</item>
+        <item name="board__hint_mode_unusable_letter_colour">@color/fk_muted_dark</item>
+        <item name="board__hint_mode_unusable_letter_background_colour">@color/fk_surface_dark</item>
 
-        <item name="game__background_colour">@color/grey_1</item>
-        <item name="game__current_word_colour">@color/yellow_1</item>
-        <item name="game__previously_selected_word_colour">@color/yellow_1_faint</item>
-        <item name="game__selected_word_colour">@color/yellow_1</item>
-        <item name="game__not_a_word_colour">@color/yellow_1_faint</item>
-        <item name="game__score__background_colour">@color/grey_2</item>
-        <item name="game__timer__background_colour">@color/orange_0</item>
-        <item name="game__timer__start_foreground_colour">@color/orange_2</item>
-        <item name="game__timer__mid_foreground_colour">@color/orange_2</item>
-        <item name="game__timer__end_foreground_colour">@color/orange_2</item>
-        <item name="game__score__heading_text_colour">@color/yellow_1</item>
-        <item name="game__score__text_colour">@color/yellow_1</item>
+        <item name="game__background_colour">@color/fk_navy_dark</item>
+        <item name="game__current_word_colour">@color/fk_ink</item>
+        <item name="game__previously_selected_word_colour">@color/fk_muted_dark</item>
+        <item name="game__selected_word_colour">@color/fk_blue_bright</item>
+        <item name="game__not_a_word_colour">@color/fk_muted_dark</item>
+        <item name="game__score__background_colour">@color/fk_surface_dark</item>
+        <item name="game__timer__background_colour">@color/fk_line_dark</item>
+        <item name="game__timer__start_foreground_colour">@color/fk_blue_bright</item>
+        <item name="game__timer__mid_foreground_colour">@color/fk_orange_bright</item>
+        <item name="game__timer__end_foreground_colour">#E5484D</item>
+        <item name="game__score__heading_text_colour">@color/fk_muted_dark</item>
+        <item name="game__score__text_colour">@color/fk_ink</item>
 
         <item name="list__selectable_item_background">@drawable/selectable_item_background_dark</item>
         <item name="list__selectable_item_divider">@drawable/selectable_item_divider_dark</item>
         <item name="list__selectable_item_text_colour">@color/selectable_item_text_colour_dark</item>
-        <item name="list__background_colour">@color/grey_1</item>
+        <item name="list__background_colour">@color/fk_navy_dark</item>
 
-        <item name="score__background_colour">@color/grey_2</item>
-        <item name="score__values_background_colour">@color/orange_2</item>
-        <item name="score__missed_board_background_colour">@color/grey_1</item>
+        <item name="score__background_colour">@color/fk_navy_dark</item>
+        <item name="score__values_background_colour">@color/fk_surface_dark</item>
+        <item name="score__missed_board_background_colour">@color/fk_navy_dark</item>
         <item name="score__word_background_colour">@android:color/transparent</item>
-        <item name="score__word_background_colour_selected">@color/orange_2</item>
+        <item name="score__word_background_colour_selected">@color/fk_orange_bright</item>
 
         <item name="home__background_colour">@color/grey_2</item>
         <item name="home__high_score_label_colour">@color/yellow_1</item>
@@ -181,15 +188,22 @@
     </style>
 
     <style name="AppTheme.Light.Base" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorPrimary">@color/fk_navy</item>
+        <item name="colorPrimaryDark">@color/fk_navy_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/fk_orange</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorAccent">@color/fk_orange</item>
+        <item name="android:colorBackground">@color/fk_paper</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="fontFamily">@font/figtree</item>
         <item name="actionBarTheme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
         <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
 
-        <item name="board__tile__foreground_colour">@color/grey_1</item>
-        <item name="board__tile__background_colour">@color/yellow_1</item>
-        <item name="board__tile__border_colour">@color/grey_4</item>
-        <item name="board__tile__highlight_colour">@color/yellow_2</item>
+        <item name="board__tile__foreground_colour">@color/fk_navy</item>
+        <item name="board__tile__background_colour">@color/fk_surface</item>
+        <item name="board__tile__border_colour">@color/fk_line</item>
+        <item name="board__tile__highlight_colour">@color/fk_orange</item>
         <item name="board__tile__border_width">@dimen/tileBorderWidth</item>
         <item name="board__has_outer_border">false</item>
 
@@ -198,32 +212,32 @@
         <item name="board__hint_mode_colour_2">@color/gradient_yellow_to_red_2</item>
         <item name="board__hint_mode_colour_3">@color/gradient_yellow_to_red_3</item>
         <item name="board__hint_mode_colour_4">@color/gradient_yellow_to_red_4</item>
-        <item name="board__hint_mode_unusable_letter_colour">@color/grey_3</item>
-        <item name="board__hint_mode_unusable_letter_background_colour">@color/white</item>
+        <item name="board__hint_mode_unusable_letter_colour">@color/fk_muted</item>
+        <item name="board__hint_mode_unusable_letter_background_colour">@color/fk_surface</item>
 
-        <item name="game__background_colour">@color/orange_2</item>
-        <item name="game__current_word_colour">@color/grey_1</item>
-        <item name="game__previously_selected_word_colour">@color/white_faint</item>
-        <item name="game__selected_word_colour">@color/white</item>
-        <item name="game__not_a_word_colour">@color/white_faint</item>
-        <item name="game__score__background_colour">@color/orange_3</item>
-        <item name="game__timer__background_colour">@color/orange_3</item>
-        <item name="game__timer__start_foreground_colour">@color/orange_2</item>
-        <item name="game__timer__mid_foreground_colour">@color/orange_2</item>
-        <item name="game__timer__end_foreground_colour">@color/orange_2</item>
-        <item name="game__score__heading_text_colour">@color/white</item>
-        <item name="game__score__text_colour">@color/white</item>
+        <item name="game__background_colour">@color/fk_paper</item>
+        <item name="game__current_word_colour">@color/fk_navy</item>
+        <item name="game__previously_selected_word_colour">@color/fk_muted</item>
+        <item name="game__selected_word_colour">@color/fk_blue</item>
+        <item name="game__not_a_word_colour">@color/fk_muted</item>
+        <item name="game__score__background_colour">@color/fk_surface</item>
+        <item name="game__timer__background_colour">@color/fk_line</item>
+        <item name="game__timer__start_foreground_colour">@color/fk_blue</item>
+        <item name="game__timer__mid_foreground_colour">@color/fk_orange</item>
+        <item name="game__timer__end_foreground_colour">#E5484D</item>
+        <item name="game__score__heading_text_colour">@color/fk_muted</item>
+        <item name="game__score__text_colour">@color/fk_navy</item>
 
         <item name="list__selectable_item_background">@drawable/selectable_item_background_light</item>
         <item name="list__selectable_item_divider">@drawable/selectable_item_divider_light</item>
         <item name="list__selectable_item_text_colour">@color/selectable_item_text_colour_light</item>
-        <item name="list__background_colour">@color/orange_3</item>
+        <item name="list__background_colour">@color/fk_paper</item>
 
-        <item name="score__background_colour">@color/orange_2</item>
-        <item name="score__values_background_colour">@color/orange_2</item>
-        <item name="score__missed_board_background_colour">@color/orange_3</item>
+        <item name="score__background_colour">@color/fk_paper</item>
+        <item name="score__values_background_colour">@color/fk_surface</item>
+        <item name="score__missed_board_background_colour">@color/fk_paper</item>
         <item name="score__word_background_colour">@android:color/transparent</item>
-        <item name="score__word_background_colour_selected">@color/orange_4</item>
+        <item name="score__word_background_colour_selected">@color/fk_orange</item>
 
         <item name="home__background_colour">@color/orange_2</item>
         <item name="home__high_score_label_colour">@color/grey_1</item>
