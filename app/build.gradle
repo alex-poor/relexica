@@ -160,10 +160,12 @@ repositories {
 // core app still builds and runs on an x86 emulator without the .so — multiplayer
 // is simply unavailable there (RelexicaNet.isAvailable() is false). Skips cleanly
 // when the Rust toolchain is absent, so contributors don't need Rust to build.
-def cargoAvailable = {
+// Probe the `cargo ndk` subcommand specifically: CI runners ship `cargo` but
+// not cargo-ndk, and a bare `cargo --version` check would wrongly pass there and
+// then fail the build with "no such command: ndk".
+def cargoNdkAvailable = {
     try {
-        def p = ['cargo', '--version'].execute()
-        p.waitFor() == 0
+        ['cargo', 'ndk', '--version'].execute().waitFor() == 0
     } catch (ignored) {
         false
     }
@@ -184,7 +186,7 @@ task cargoBuildNative(type: Exec) {
     inputs.dir new File(rustDir, "src")
     inputs.file new File(rustDir, "Cargo.toml")
     outputs.dir file("$projectDir/src/main/jniLibs")
-    onlyIf { cargoAvailable }
+    onlyIf { cargoNdkAvailable && file("${android.sdkDirectory}/ndk").listFiles() }
 }
 
 afterEvaluate {
