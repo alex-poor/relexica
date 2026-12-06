@@ -150,7 +150,7 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
                     name = name,
                     onName = { name = it },
                     code = code,
-                    onCode = { code = it },
+                    onCode = { code = it.uppercase() },
                     failed = status == MatchManager.Status.FAILED,
                     onHost = {
                         PlayerIdentity.setName(ctx, name)

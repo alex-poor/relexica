@@ -34,6 +34,19 @@ object MatchManager {
     /** A match start: the shared board as a SharedGameData URI, and when to begin. */
     data class StartInfo(val dataUri: String, val startAt: Long)
 
+    /** A noteworthy long word found during the match (≥6 letters), or a record.
+     *  The banner shows only the length, never the word — it's a blind race. */
+    data class Announcement(
+        val name: String,
+        val len: Int,
+        val record: Boolean,
+        val mine: Boolean,
+        val ts: Long,
+    )
+
+    /** The match's longest word and who found it — revealed at the end for kudos. */
+    data class RecordInfo(val name: String, val word: String, val len: Int)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     var myId: String? = null
@@ -59,6 +72,17 @@ object MatchManager {
     /** Final scores reported at the end of a match, highest first. */
     private val _results = MutableStateFlow<List<ScoreEntry>>(emptyList())
     val results: StateFlow<List<ScoreEntry>> = _results
+
+    /** The latest long-word/record announcement to flash in the HUD. */
+    private val _announcement = MutableStateFlow<Announcement?>(null)
+    val announcement: StateFlow<Announcement?> = _announcement
+
+    /** The match's longest word so far (for the end-of-match kudos). */
+    private val _record = MutableStateFlow<RecordInfo?>(null)
+    val record: StateFlow<RecordInfo?> = _record
+
+    /** Longest word (letters) seen this match — the record to beat. */
+    private var recordLen = 0
 
     private val peerMap = linkedMapOf<String, Peer>()
     private val scoreMap = linkedMapOf<String, ScoreEntry>()
@@ -101,9 +125,12 @@ object MatchManager {
         peerMap.clear()
         scoreMap.clear()
         resultMap.clear()
+        recordLen = 0
         _peers.value = emptyList()
         _scores.value = emptyList()
         _results.value = emptyList()
+        _announcement.value = null
+        _record.value = null
         _start.value = null
         _status.value = Status.IDLE
         myId = null
@@ -123,13 +150,19 @@ object MatchManager {
     private fun clearRound() {
         scoreMap.clear()
         resultMap.clear()
+        recordLen = 0
         _scores.value = emptyList()
         _results.value = emptyList()
+        _announcement.value = null
+        _record.value = null
     }
 
-    /** Broadcast this player's current score. */
+    /** Broadcast this player's current score, and record it locally so the
+     *  scoreboard shows our own lane alongside opponents'. */
     fun sendScore(score: Int) {
         val me = myId ?: return
+        scoreMap[me] = ScoreEntry(me, myName, score)
+        _scores.value = scoreMap.values.sortedByDescending { it.score }
         val o = JSONObject().put("t", "score").put("id", me).put("name", myName).put("s", score)
         RelexicaNet.send(o.toString())
     }
@@ -140,6 +173,21 @@ object MatchManager {
         resultMap[me] = ScoreEntry(me, myName, score)
         _results.value = resultMap.values.sortedByDescending { it.score }
         val o = JSONObject().put("t", "result").put("id", me).put("name", myName).put("s", score)
+        RelexicaNet.send(o.toString())
+    }
+
+    /** Announce a long word this player just found (expects [word] of ≥6 letters). */
+    fun sendWord(word: String) {
+        val me = myId ?: return
+        val len = word.length
+        val record = len > recordLen
+        if (record) {
+            recordLen = len
+            _record.value = RecordInfo(myName, word, len)
+            // Only flash our own word locally when it sets a record (avoid self-spam).
+            _announcement.value = Announcement(myName, len, true, mine = true, ts = System.currentTimeMillis())
+        }
+        val o = JSONObject().put("t", "word").put("id", me).put("name", myName).put("w", word).put("len", len)
         RelexicaNet.send(o.toString())
     }
 
@@ -189,6 +237,20 @@ object MatchManager {
                 if (id.isEmpty() || id == myId) return
                 resultMap[id] = ScoreEntry(id, o.optString("name", "?"), o.optInt("s", 0))
                 _results.value = resultMap.values.sortedByDescending { it.score }
+            }
+
+            "word" -> {
+                val id = o.optString("id")
+                if (id.isEmpty() || id == myId) return
+                val name = o.optString("name", "?")
+                val word = o.optString("w")
+                val len = o.optInt("len", word.length)
+                val record = len > recordLen
+                if (record) {
+                    recordLen = len
+                    _record.value = RecordInfo(name, word, len)
+                }
+                _announcement.value = Announcement(name, len, record, mine = false, ts = System.currentTimeMillis())
             }
         }
     }

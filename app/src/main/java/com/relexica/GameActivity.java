@@ -58,9 +58,9 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
     // Live multiplayer (M7): broadcast our score and show opponents' live.
     private boolean multiplayer;
     private long matchStartAt;
-    private TextView opponentHud;
     private TextView countdownOverlay;
     private boolean countingDown;
+    private final java.util.HashSet<String> announcedWords = new java.util.HashSet<>();
     private final Handler hudHandler = new Handler(Looper.getMainLooper());
     private final Runnable hudTick = new Runnable() {
         @Override
@@ -216,39 +216,34 @@ public class GameActivity extends AppCompatActivity implements Synchronizer.Fina
         gameWrapper.addView(lv, lp);
 
         if (multiplayer) {
-            opponentHud = new TextView(this);
-            opponentHud.setTextColor(0xFFFFFFFF);
-            opponentHud.setShadowLayer(4f, 0f, 0f, 0xFF000000);
-            opponentHud.setTextSize(16f);
-            opponentHud.setPadding(28, 20, 28, 20);
+            androidx.compose.ui.platform.ComposeView raceHud = new androidx.compose.ui.platform.ComposeView(this);
+            com.relexica.ui.RaceHudKt.installRaceHud(raceHud);
             FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hp.gravity = Gravity.TOP | Gravity.END;
-            gameWrapper.addView(opponentHud, hp);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hp.gravity = Gravity.TOP;
+            gameWrapper.addView(raceHud, hp);
         }
     }
 
-    /** Broadcast our running score and render opponents' latest scores. */
+    /**
+     * Broadcast our running score each tick. The race scoreboard (a ComposeView)
+     * renders everyone's scores live from MatchManager, so nothing to draw here.
+     */
     private void updateMultiplayerHud() {
-        if (!multiplayer || game == null) {
+        if (!multiplayer || game == null || game.getStatus() != Game.GameStatus.GAME_RUNNING) {
             return;
         }
-        if (game.getStatus() == Game.GameStatus.GAME_RUNNING) {
-            MatchManager.INSTANCE.sendScore(game.getScore());
-        }
-        String myId = MatchManager.INSTANCE.getMyId();
-        StringBuilder sb = new StringBuilder();
-        for (MatchManager.ScoreEntry e : MatchManager.INSTANCE.getScores().getValue()) {
-            if (myId != null && myId.equals(e.getId())) {
+        MatchManager.INSTANCE.sendScore(game.getScore());
+        // Announce newly found long words (≥6 letters); skip invalid ("+") entries.
+        java.util.ListIterator<String> it = game.listIterator();
+        while (it.hasNext()) {
+            String w = it.next();
+            if (w.startsWith("+")) {
                 continue;
             }
-            if (sb.length() > 0) {
-                sb.append('\n');
+            if (announcedWords.add(w) && w.length() >= 6) {
+                MatchManager.INSTANCE.sendWord(w);
             }
-            sb.append(e.getName()).append("  ").append(e.getScore());
-        }
-        if (opponentHud != null) {
-            opponentHud.setText(sb.toString());
         }
     }
 
