@@ -3,6 +3,7 @@ package com.relexica
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -57,6 +58,8 @@ import com.relexica.net.PlayerIdentity
 import com.relexica.net.RelexicaNet
 import com.relexica.share.SharedGameData
 import com.relexica.ui.theme.RelexicaTheme
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,9 +104,24 @@ private fun LiveMatchScreen(onBack: () -> Unit, inviteCode: String = "", inviteH
 
     var name by remember { mutableStateOf(PlayerIdentity.name(ctx)) }
     var code by remember { mutableStateOf(inviteCode) }
-    val ticketHost = remember { inviteHost }
+    var ticketHost by remember { mutableStateOf(inviteHost) }
     var isHost by remember { mutableStateOf(false) }
     val myRegion = remember { PlayerIdentity.region() }
+
+    // In-app QR scan → parse a relexica://match invite and join by ticket.
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val uri = result.contents?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (uri != null && uri.scheme == "relexica" && uri.host == "match") {
+            code = uri.getQueryParameter("code")?.uppercase().orEmpty()
+            val host = uri.getQueryParameter("host")
+            ticketHost = host
+            if (host != null && name.isNotBlank()) {
+                PlayerIdentity.setName(ctx, name)
+                isHost = false
+                MatchManager.joinByTicket(code.trim().uppercase(), host, name.trim(), myRegion)
+            }
+        }
+    }
     // True once we launch the game, so leaving the lobby composition doesn't tear
     // the match down from under the game screen.
     var launching by remember { mutableStateOf(false) }
@@ -137,9 +155,10 @@ private fun LiveMatchScreen(onBack: () -> Unit, inviteCode: String = "", inviteH
 
     // Arriving from an online invite: if we already have a name, join right away.
     LaunchedEffect(Unit) {
-        if (ticketHost != null && name.isNotBlank() && status == MatchManager.Status.IDLE) {
+        val host = ticketHost
+        if (host != null && name.isNotBlank() && status == MatchManager.Status.IDLE) {
             isHost = false
-            MatchManager.joinByTicket(code.trim().uppercase(), ticketHost, name.trim(), myRegion)
+            MatchManager.joinByTicket(code.trim().uppercase(), host, name.trim(), myRegion)
         }
     }
 
@@ -184,11 +203,20 @@ private fun LiveMatchScreen(onBack: () -> Unit, inviteCode: String = "", inviteH
                         PlayerIdentity.setName(ctx, name)
                         isHost = false
                         val c = code.trim().uppercase()
-                        if (ticketHost != null) {
-                            MatchManager.joinByTicket(c, ticketHost, name.trim(), myRegion)
+                        val host = ticketHost
+                        if (host != null) {
+                            MatchManager.joinByTicket(c, host, name.trim(), myRegion)
                         } else {
                             MatchManager.join(c, name.trim(), myRegion)
                         }
+                    },
+                    onScan = {
+                        scanLauncher.launch(
+                            ScanOptions()
+                                .setPrompt("Scan a Relexica invite")
+                                .setBeepEnabled(false)
+                                .setOrientationLocked(false),
+                        )
                     },
                 )
 
@@ -256,8 +284,9 @@ private fun SetupView(
     failed: Boolean,
     onHost: () -> Unit,
     onJoin: () -> Unit,
+    onScan: () -> Unit,
 ) {
-    Text("Play a live match with friends on the same Wi-Fi.")
+    Text("Play a live match with friends — same Wi-Fi or over the internet.")
     Spacer(Modifier.height(16.dp))
     OutlinedTextField(
         value = name,
@@ -276,6 +305,10 @@ private fun SetupView(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(onClick = onHost, enabled = name.isNotBlank()) { Text("Host new") }
         Button(onClick = onJoin, enabled = name.isNotBlank() && code.isNotBlank()) { Text("Join") }
+    }
+    Spacer(Modifier.height(12.dp))
+    androidx.compose.material3.OutlinedButton(onClick = onScan, enabled = name.isNotBlank()) {
+        Text("Scan an invite QR")
     }
     if (failed) {
         Spacer(Modifier.height(16.dp))
