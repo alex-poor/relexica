@@ -2,7 +2,6 @@ package com.relexica.share
 
 import android.net.Uri
 import android.util.Base64
-import com.relexica.BuildConfig
 import com.relexica.db.GameMode
 import com.relexica.lang.Language
 
@@ -129,7 +128,12 @@ data class SharedGameData(
 
         private const val VERSION_COMMAS_INTRODUCED = 20017
         const val MIN_SUPPORTED_VERSION = 20017
-        const val CURRENT_VERSION = BuildConfig.VERSION_CODE
+        // The share-link / QR format version this app speaks. Deliberately NOT the Android
+        // versionCode (Relexica reset that to 1 at its v1 fork): share links still use upstream
+        // Lexica's format-version numbering, so an app whose versionCode is below the format
+        // number must not refuse to read its own links. The comma board layout is the newest
+        // format we implement, so that is the version we advertise.
+        const val CURRENT_VERSION = VERSION_COMMAS_INTRODUCED
 
         fun parseGame(uri: Uri): SharedGameData {
             val board = findKey(uri, Keys.board)
