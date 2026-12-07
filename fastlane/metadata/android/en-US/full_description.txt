@@ -1,14 +1,21 @@
-A word game where players find as many words as possible on a grid of random letters with a time limit.
+Relexica is a modern word game: you are given a grid of random letters and race to find as many valid words as you can by tracing paths between touching tiles. It is a fork of the open-source Lexica, rebuilt with a fresh Jetpack Compose interface, Forkable branding, and peer-to-peer multiplayer.
 
-Select from several international dictionaries, with a combined total of millions of words.
+LIVE MULTIPLAYER
+ * Host or join a live match and race the same board in real time
+ * Watch everyone's score climb as you play
+ * Same Wi-Fi or across the internet, peer-to-peer — no account, no sign-up
 
-Play against friends in multiplayer mode, by sending them offline challenges via SMS/Email/QR code/etc.
+PLAY YOUR WAY
+ * Timed, marathon, and no-time-limit modes
+ * 4x4, 5x5 and 6x6 boards
+ * 15 word packs: English (US & GB), Catalan, German, Esperanto, Spanish, French, Croatian, Hungarian, Italian, Dutch, Polish, Russian, Swedish and Turkish
+ * Build and save your own game modes
 
-Build your own rules with customisable game modes:
- * 4x4, 5x5, and 6x6 sized boards
- * Different durations
- * Various scoring and hint modes
+SHARE A BOARD
+ * Challenge a friend to the exact same board by link or QR and compare scores afterwards
 
-Fully open source. No ads. No in-app purchases. No tracking. Ever.
+Light and dark themes, a per-app language picker, and in-app word lookup.
 
-Please support further development at GitHub sponsors or Liberapay.
+Free software under the GPLv3. No ads. No in-app purchases. No tracking. Ever.
+
+Source, issues and contributions: https://github.com/alex-poor/relexica

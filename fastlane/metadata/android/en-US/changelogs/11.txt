@@ -1,0 +1,9 @@
+Relexica 1.0 — first release of the fork.
+
+- New Jetpack Compose interface with Forkable branding
+- Live peer-to-peer multiplayer: host or join a match and race the same board in real time, on Wi-Fi or across the internet
+- Share a board with a friend by link or QR
+- Timed, marathon and untimed modes; 15 word packs
+- Light/dark themes and a per-app language picker
+
+Free software (GPLv3). No ads, no tracking.
