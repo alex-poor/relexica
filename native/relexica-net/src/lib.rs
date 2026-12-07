@@ -48,6 +48,8 @@ struct MatchSession {
     inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
     /// The endpoint, for dialing a host directly from an invite ticket.
     ep: Endpoint,
+    /// The address book, to seed a host's relay address before dialing it.
+    book: AddressBook,
     /// Peers already dialled/connected, shared by rendezvous and connectTo.
     connected: Arc<Mutex<HashSet<String>>>,
 }
@@ -244,6 +246,7 @@ fn start_match(code: &str) -> anyhow::Result<String> {
 
         let connected: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
         let ep_session = ep.clone();
+        let book_session = book.clone();
         let connected_session = connected.clone();
         let my_id_task = my_id.clone();
 
@@ -293,13 +296,13 @@ fn start_match(code: &str) -> anyhow::Result<String> {
             }
         });
 
-        Ok::<(String, Endpoint, Arc<Mutex<HashSet<String>>>), anyhow::Error>(
-            (my_id, ep_session, connected_session),
+        Ok::<(String, Endpoint, AddressBook, Arc<Mutex<HashSet<String>>>), anyhow::Error>(
+            (my_id, ep_session, book_session, connected_session),
         )
     })?;
 
-    let (node_id, ep, connected) = node_id;
-    let session = MatchSession { runtime, outbound: out_tx, inbox, ep, connected };
+    let (node_id, ep, book, connected) = node_id;
+    let session = MatchSession { runtime, outbound: out_tx, inbox, ep, book, connected };
     if let Ok(mut slot) = session_slot().lock() {
         *slot = Some(session);
     }
@@ -324,11 +327,23 @@ fn connect_to(peer: &str) {
         }
     }
     let ep = session.ep.clone();
+    let book = session.book.clone();
     let inbox = session.inbox.clone();
     let out = session.outbound.clone();
     let connected = session.connected.clone();
     let peer = peer.to_string();
     session.runtime.spawn(async move {
+        // Seed the host's address (id + the default relay) as a bootstrap node so
+        // p2panda can route to it across networks, not just on the LAN.
+        if let Ok(eid) = peer.parse::<iroh::EndpointId>() {
+            let mut addr = iroh::EndpointAddr::from(eid);
+            if let Ok(url) = RELAY.parse::<iroh::RelayUrl>() {
+                addr = addr.with_relay_url(url);
+            }
+            let _ = book
+                .insert_node_info(p2panda_net::addrs::NodeInfo::from(addr).bootstrap())
+                .await;
+        }
         if dial_peer(&ep, &peer, inbox, out).await.is_err() {
             connected.lock().unwrap().remove(&peer);
         }
