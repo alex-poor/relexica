@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import com.google.zxing.client.android.encode.QRCodeEncoder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -300,10 +302,23 @@ private fun LobbyView(
     }
     Text(code, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
     if (isHost) {
+        Spacer(Modifier.height(12.dp))
+        Text("Playing remotely? Scan this, or send the link", style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(8.dp))
-        // Remote player? Send them a link that opens the app straight into this match.
+        val link = "relexica://match?code=$code&host=${MatchManager.myFullId.orEmpty()}"
+        val qr = remember(link) {
+            runCatching { QRCodeEncoder.encodeAsBitmap(link, 520) }.getOrNull()
+        }
+        qr?.let {
+            androidx.compose.foundation.Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "Invite QR code",
+                modifier = Modifier.size(180.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         androidx.compose.material3.OutlinedButton(onClick = onInvite) {
-            Text("Playing remotely? Send an invite link")
+            Text("Send invite link")
         }
     }
     Spacer(Modifier.height(20.dp))
