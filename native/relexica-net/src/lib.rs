@@ -35,14 +35,23 @@ use tokio::sync::broadcast;
 
 const ALPN: &[u8] = b"relexica/match/0";
 const MAX_MSG: usize = 1 << 20;
+// n0's public relay (a default, not a dependency) — lets peers reach each other
+// across networks. Same as diaswarm's DEFAULT_RELAY.
+const RELAY: &str = "https://aps1-1.relay.n0.iroh.link.";
 
 /// A live match. The runtime drives rendezvous and all peer connections; the
 /// broadcast channel fans one outbound event out to every peer, and the inbox
 /// collects what arrives. Dropping it shuts the node and connections down.
 struct MatchSession {
-    _runtime: tokio::runtime::Runtime,
+    runtime: tokio::runtime::Runtime,
     outbound: broadcast::Sender<Vec<u8>>,
     inbox: Arc<Mutex<VecDeque<Vec<u8>>>>,
+    /// The endpoint, for dialing a host directly from an invite ticket.
+    ep: Endpoint,
+    /// The address book, to seed a host's relay address before dialing it.
+    book: AddressBook,
+    /// Peers already dialled/connected, shared by rendezvous and connectTo.
+    connected: Arc<Mutex<HashSet<String>>>,
 }
 
 fn session_slot() -> &'static Mutex<Option<MatchSession>> {
@@ -163,6 +172,17 @@ pub extern "system" fn Java_com_relexica_net_RelexicaNet_pollEvents<'a>(
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// Dial a host directly by its node id (from an invite ticket).
+#[no_mangle]
+pub extern "system" fn Java_com_relexica_net_RelexicaNet_connectTo<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    peer: JString<'a>,
+) {
+    let Ok(peer) = env.get_string(&peer) else { return };
+    connect_to(&String::from(peer));
+}
+
 /// Tear down the current match, if any.
 #[no_mangle]
 pub extern "system" fn Java_com_relexica_net_RelexicaNet_stopMatch(
@@ -199,10 +219,13 @@ fn start_match(code: &str) -> anyhow::Result<String> {
         let my_id = signing_key.verifying_key().to_hex();
 
         let book = AddressBook::builder().spawn().await?;
-        let ep = Endpoint::builder(book.clone())
-            .signing_key(signing_key)
-            .spawn()
-            .await?;
+        // Configure n0's public relay so peers can reach each other across
+        // networks (NAT traversal), not just on the LAN via mDNS.
+        let mut ep_builder = Endpoint::builder(book.clone()).signing_key(signing_key);
+        if let Ok(relay) = RELAY.parse::<iroh::RelayUrl>() {
+            ep_builder = ep_builder.relay_url(relay);
+        }
+        let ep = ep_builder.spawn().await?;
         let mdns = MdnsDiscovery::builder(book.clone(), ep.clone())
             .mode(MdnsDiscoveryMode::Active)
             .spawn()
@@ -222,6 +245,9 @@ fn start_match(code: &str) -> anyhow::Result<String> {
         let mut rx = pool.subscribe();
 
         let connected: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
+        let ep_session = ep.clone();
+        let book_session = book.clone();
+        let connected_session = connected.clone();
         let my_id_task = my_id.clone();
 
         tokio::spawn(async move {
@@ -270,14 +296,58 @@ fn start_match(code: &str) -> anyhow::Result<String> {
             }
         });
 
-        Ok::<String, anyhow::Error>(my_id)
+        Ok::<(String, Endpoint, AddressBook, Arc<Mutex<HashSet<String>>>), anyhow::Error>(
+            (my_id, ep_session, book_session, connected_session),
+        )
     })?;
 
-    let session = MatchSession { _runtime: runtime, outbound: out_tx, inbox };
+    let (node_id, ep, book, connected) = node_id;
+    let session = MatchSession { runtime, outbound: out_tx, inbox, ep, book, connected };
     if let Ok(mut slot) = session_slot().lock() {
         *slot = Some(session);
     }
     Ok(node_id)
+}
+
+/// Dial a host directly by its node id (from an invite ticket), across networks
+/// via the relay. Deduplicated against the rendezvous dialer.
+fn connect_to(peer: &str) {
+    let slot = match session_slot().lock() {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    let session = match slot.as_ref() {
+        Some(s) => s,
+        None => return,
+    };
+    {
+        let mut set = session.connected.lock().unwrap();
+        if !set.insert(peer.to_string()) {
+            return; // already dialling/connected
+        }
+    }
+    let ep = session.ep.clone();
+    let book = session.book.clone();
+    let inbox = session.inbox.clone();
+    let out = session.outbound.clone();
+    let connected = session.connected.clone();
+    let peer = peer.to_string();
+    session.runtime.spawn(async move {
+        // Seed the host's address (id + the default relay) as a bootstrap node so
+        // p2panda can route to it across networks, not just on the LAN.
+        if let Ok(eid) = peer.parse::<iroh::EndpointId>() {
+            let mut addr = iroh::EndpointAddr::from(eid);
+            if let Ok(url) = RELAY.parse::<iroh::RelayUrl>() {
+                addr = addr.with_relay_url(url);
+            }
+            let _ = book
+                .insert_node_info(p2panda_net::addrs::NodeInfo::from(addr).bootstrap())
+                .await;
+        }
+        if dial_peer(&ep, &peer, inbox, out).await.is_err() {
+            connected.lock().unwrap().remove(&peer);
+        }
+    });
 }
 
 async fn dial_peer(

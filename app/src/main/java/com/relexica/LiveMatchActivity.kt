@@ -3,6 +3,7 @@ package com.relexica
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import com.google.zxing.client.android.encode.QRCodeEncoder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,8 @@ import com.relexica.net.PlayerIdentity
 import com.relexica.net.RelexicaNet
 import com.relexica.share.SharedGameData
 import com.relexica.ui.theme.RelexicaTheme
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,9 +75,19 @@ class LiveMatchActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         RelexicaNet.init(this)
+
+        // An online invite opens relexica://match?code=…&host=<node id>.
+        val data = intent?.data
+        var inviteCode = ""
+        var inviteHost: String? = null
+        if (data?.scheme == "relexica" && data.host == "match") {
+            inviteCode = data.getQueryParameter("code")?.uppercase().orEmpty()
+            inviteHost = data.getQueryParameter("host")
+        }
+
         setContent {
             RelexicaTheme {
-                LiveMatchScreen(onBack = { finish() })
+                LiveMatchScreen(onBack = { finish() }, inviteCode = inviteCode, inviteHost = inviteHost)
             }
         }
     }
@@ -80,7 +95,7 @@ class LiveMatchActivity : AppCompatActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiveMatchScreen(onBack: () -> Unit) {
+private fun LiveMatchScreen(onBack: () -> Unit, inviteCode: String = "", inviteHost: String? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val status by MatchManager.status.collectAsState()
@@ -88,12 +103,30 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
     val start by MatchManager.start.collectAsState()
 
     var name by remember { mutableStateOf(PlayerIdentity.name(ctx)) }
-    var code by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf(inviteCode) }
+    var ticketHost by remember { mutableStateOf(inviteHost) }
     var isHost by remember { mutableStateOf(false) }
     val myRegion = remember { PlayerIdentity.region() }
+
+    // In-app QR scan → parse a relexica://match invite and join by ticket.
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val uri = result.contents?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (uri != null && uri.scheme == "relexica" && uri.host == "match") {
+            code = uri.getQueryParameter("code")?.uppercase().orEmpty()
+            val host = uri.getQueryParameter("host")
+            ticketHost = host
+            if (host != null && name.isNotBlank()) {
+                PlayerIdentity.setName(ctx, name)
+                isHost = false
+                MatchManager.joinByTicket(code.trim().uppercase(), host, name.trim(), myRegion)
+            }
+        }
+    }
     // True once we launch the game, so leaving the lobby composition doesn't tear
     // the match down from under the game screen.
     var launching by remember { mutableStateOf(false) }
+    // Guided setup: choose Host or Join; an invite jumps straight to Join.
+    var setupMode by remember { mutableStateOf(if (inviteHost != null) SetupMode.JOIN else SetupMode.CHOOSE) }
 
     DisposableEffect(Unit) {
         onDispose { if (!launching) MatchManager.leave() }
@@ -122,6 +155,15 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
         MatchManager.clearStart()
     }
 
+    // Arriving from an online invite: if we already have a name, join right away.
+    LaunchedEffect(Unit) {
+        val host = ticketHost
+        if (host != null && name.isNotBlank() && status == MatchManager.Status.IDLE) {
+            isHost = false
+            MatchManager.joinByTicket(code.trim().uppercase(), host, name.trim(), myRegion)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -146,25 +188,48 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
             }
 
             when (status) {
-                MatchManager.Status.IDLE, MatchManager.Status.FAILED -> SetupView(
-                    name = name,
-                    onName = { name = it },
-                    code = code,
-                    onCode = { code = it.uppercase() },
-                    failed = status == MatchManager.Status.FAILED,
-                    onHost = {
-                        PlayerIdentity.setName(ctx, name)
-                        isHost = true
-                        val c = randomCode()
-                        code = c
-                        MatchManager.join(c, name.trim(), myRegion)
-                    },
-                    onJoin = {
-                        PlayerIdentity.setName(ctx, name)
-                        isHost = false
-                        MatchManager.join(code.trim().uppercase(), name.trim(), myRegion)
-                    },
-                )
+                MatchManager.Status.IDLE, MatchManager.Status.FAILED -> when (setupMode) {
+                    SetupMode.CHOOSE -> ChooseView(
+                        name = name,
+                        onName = { name = it },
+                        onHost = {
+                            PlayerIdentity.setName(ctx, name)
+                            isHost = true
+                            val c = randomCode()
+                            code = c
+                            MatchManager.join(c, name.trim(), myRegion)
+                        },
+                        onJoinMode = { setupMode = SetupMode.JOIN },
+                    )
+
+                    SetupMode.JOIN -> JoinView(
+                        name = name,
+                        onName = { name = it },
+                        code = code,
+                        onCode = { code = it.uppercase() },
+                        failed = status == MatchManager.Status.FAILED,
+                        onScan = {
+                            scanLauncher.launch(
+                                ScanOptions()
+                                    .setPrompt("Scan a Relexica invite")
+                                    .setBeepEnabled(false)
+                                    .setOrientationLocked(false),
+                            )
+                        },
+                        onJoin = {
+                            PlayerIdentity.setName(ctx, name)
+                            isHost = false
+                            val c = code.trim().uppercase()
+                            val host = ticketHost
+                            if (host != null) {
+                                MatchManager.joinByTicket(c, host, name.trim(), myRegion)
+                            } else {
+                                MatchManager.join(c, name.trim(), myRegion)
+                            }
+                        },
+                        onBack = { setupMode = SetupMode.CHOOSE },
+                    )
+                }
 
                 MatchManager.Status.CONNECTING -> Column(
                     Modifier.fillMaxWidth(),
@@ -184,11 +249,23 @@ private fun LiveMatchScreen(onBack: () -> Unit) {
                     peers = peers,
                     isHost = isHost,
                     onStart = { scope.launch { hostStartMatch(ctx) } },
+                    onInvite = { shareInvite(ctx, code, MatchManager.myFullId) },
                     onLeave = { MatchManager.leave() },
                 )
             }
         }
     }
+}
+
+/** Share an online invite link that opens the app straight into this match. */
+private fun shareInvite(ctx: android.content.Context, code: String, hostId: String?) {
+    if (hostId.isNullOrEmpty()) return
+    val link = "relexica://match?code=$code&host=$hostId"
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, "Join my Relexica match: $link")
+    }
+    ctx.startActivity(Intent.createChooser(send, "Invite a player"))
 }
 
 /** Host: generate a board for the current game mode and broadcast the start. */
@@ -209,40 +286,94 @@ private suspend fun hostStartMatch(ctx: android.content.Context) {
     }
 }
 
+private enum class SetupMode { CHOOSE, JOIN }
+
+/** Step 1: your name, then one clear choice — host or join. */
 @Composable
-private fun SetupView(
+private fun ChooseView(
     name: String,
     onName: (String) -> Unit,
-    code: String,
-    onCode: (String) -> Unit,
-    failed: Boolean,
     onHost: () -> Unit,
-    onJoin: () -> Unit,
+    onJoinMode: () -> Unit,
 ) {
-    Text("Play a live match with friends on the same Wi-Fi.")
-    Spacer(Modifier.height(16.dp))
+    Text("Play a live word race with a friend.", style = MaterialTheme.typography.bodyLarge)
+    Spacer(Modifier.height(24.dp))
     OutlinedTextField(
         value = name,
         onValueChange = onName,
         label = { Text("Your name") },
         singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(28.dp))
+    Button(onClick = onHost, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        Text("Host a game")
+    }
+    Text(
+        "Start a match and invite a friend",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+    Spacer(Modifier.height(20.dp))
+    androidx.compose.material3.OutlinedButton(
+        onClick = onJoinMode,
+        enabled = name.isNotBlank(),
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Join a game") }
+    Text(
+        "Scan an invite or enter a code",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+/** Step 2 (join path): scan an invite, or type a code. */
+@Composable
+private fun JoinView(
+    name: String,
+    onName: (String) -> Unit,
+    code: String,
+    onCode: (String) -> Unit,
+    failed: Boolean,
+    onScan: () -> Unit,
+    onJoin: () -> Unit,
+    onBack: () -> Unit,
+) {
+    if (name.isBlank()) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = onName,
+            label = { Text("Your name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+    Button(onClick = onScan, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        Text("Scan invite QR")
+    }
+    Spacer(Modifier.height(20.dp))
+    Text("or enter a match code", style = MaterialTheme.typography.labelMedium)
+    Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = code,
         onValueChange = onCode,
         label = { Text("Match code") },
         singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = onHost, enabled = name.isNotBlank()) { Text("Host new") }
-        Button(onClick = onJoin, enabled = name.isNotBlank() && code.isNotBlank()) { Text("Join") }
-    }
+    Spacer(Modifier.height(8.dp))
+    androidx.compose.material3.OutlinedButton(
+        onClick = onJoin,
+        enabled = name.isNotBlank() && code.isNotBlank(),
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Join with code") }
     if (failed) {
         Spacer(Modifier.height(16.dp))
-        Text("Couldn't start the match. Check the code and try again.")
+        Text("Couldn't connect. Check the code and try again.")
     }
+    Spacer(Modifier.height(16.dp))
+    androidx.compose.material3.TextButton(onClick = onBack) { Text("Back") }
 }
 
 @Composable
@@ -254,10 +385,35 @@ private fun LobbyView(
     peers: List<MatchManager.Peer>,
     isHost: Boolean,
     onStart: () -> Unit,
+    onInvite: () -> Unit,
     onLeave: () -> Unit,
 ) {
-    Text("Match code", style = MaterialTheme.typography.labelMedium)
+    if (isHost) {
+        Text("Same Wi‑Fi? Share this code", style = MaterialTheme.typography.labelMedium)
+    } else {
+        Text("Match code", style = MaterialTheme.typography.labelMedium)
+    }
     Text(code, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+    if (isHost) {
+        Spacer(Modifier.height(12.dp))
+        Text("Playing remotely? Scan this, or send the link", style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.height(8.dp))
+        val link = "relexica://match?code=$code&host=${MatchManager.myFullId.orEmpty()}"
+        val qr = remember(link) {
+            runCatching { QRCodeEncoder.encodeAsBitmap(link, 520) }.getOrNull()
+        }
+        qr?.let {
+            androidx.compose.foundation.Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "Invite QR code",
+                modifier = Modifier.size(180.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedButton(onClick = onInvite) {
+            Text("Send invite link")
+        }
+    }
     Spacer(Modifier.height(20.dp))
     Text(
         "Players (${peers.size + 1})",
@@ -274,7 +430,7 @@ private fun LobbyView(
         Button(onClick = onStart, enabled = peers.isNotEmpty()) { Text("Start match") }
         if (peers.isEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Waiting for a player to join with code $code…", style = MaterialTheme.typography.bodyMedium)
+            Text("Waiting for a player to join…", style = MaterialTheme.typography.bodyMedium)
         }
     } else {
         Text("Waiting for the host to start…", style = MaterialTheme.typography.bodyMedium)

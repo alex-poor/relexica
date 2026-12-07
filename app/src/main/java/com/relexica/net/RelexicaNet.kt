@@ -83,7 +83,19 @@ object RelexicaNet {
 
     private external fun pollEvents(): String
 
+    private external fun connectTo(peer: String)
+
     private external fun stopMatch()
+
+    /** Dial a host directly by its node id (from an invite ticket). */
+    fun connect(hostId: String) {
+        if (!loaded) return
+        try {
+            connectTo(hostId)
+        } catch (t: Throwable) {
+            Log.w(TAG, "connectTo() failed", t)
+        }
+    }
 
     /** Broadcast one event to the match's peers (no-op if no match is running). */
     fun send(event: String) {

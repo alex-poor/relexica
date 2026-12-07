@@ -8,6 +8,8 @@
 	<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 	<!-- Final-seconds haptic signal on the game timer. -->
 	<uses-permission android:name="android.permission.VIBRATE" />
+	<!-- In-app QR scanner to join a match by invite. -->
+	<uses-permission android:name="android.permission.CAMERA" />
 
     <application
 		android:icon="@mipmap/ic_launcher"
@@ -119,8 +121,16 @@
 		<activity android:name=".LiveMatchActivity"
 			android:screenOrientation="portrait"
 			android:configChanges="orientation|keyboardHidden"
+			android:exported="true"
 			android:parentActivityName=".MainMenuActivity">
 			<meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainMenuActivity" />
+			<!-- Online invite links: relexica://match?code=…&host=… -->
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="relexica" android:host="match" />
+			</intent-filter>
 		</activity>
 
 		<activity android:name=".MatchResultActivity"

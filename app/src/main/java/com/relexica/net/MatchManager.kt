@@ -51,10 +51,15 @@ object MatchManager {
 
     var myId: String? = null
         private set
+    /** Full node id (verifying key) — the ticket shared in an online invite. */
+    var myFullId: String? = null
+        private set
     var myName: String = ""
         private set
     var myCc: String = ""
         private set
+
+    private var pendingConnectHost: String? = null
 
     private val _status = MutableStateFlow(Status.IDLE)
     val status: StateFlow<Status> = _status
@@ -101,8 +106,15 @@ object MatchManager {
                 _status.value = Status.FAILED
                 return@launch
             }
+            myFullId = id
             myId = id.take(ID_LEN)
             _status.value = Status.CONNECTED
+
+            // From an online invite: dial the host directly across the network.
+            pendingConnectHost?.let { host ->
+                RelexicaNet.connect(host)
+                pendingConnectHost = null
+            }
 
             var lastHello = 0L
             while (isActive) {
@@ -118,6 +130,13 @@ object MatchManager {
         }
     }
 
+    /** Join via an online invite: join [code], then dial the host [hostId] directly. */
+    fun joinByTicket(code: String, hostId: String, name: String, cc: String) {
+        if (loop != null) return
+        pendingConnectHost = hostId
+        join(code, name, cc)
+    }
+
     /** Leave the match and tear the node down. */
     fun leave() {
         loop?.cancel()
@@ -126,6 +145,7 @@ object MatchManager {
         scoreMap.clear()
         resultMap.clear()
         recordLen = 0
+        pendingConnectHost = null
         _peers.value = emptyList()
         _scores.value = emptyList()
         _results.value = emptyList()
@@ -134,6 +154,7 @@ object MatchManager {
         _start.value = null
         _status.value = Status.IDLE
         myId = null
+        myFullId = null
         RelexicaNet.leave()
     }
 
