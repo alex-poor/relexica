@@ -29,6 +29,11 @@ public class SettingsActivity extends AppCompatActivity implements SharedPrefere
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         binding.toolbar.setNavigationOnClickListener(v -> NavUtils.navigateUpFromSameTask(SettingsActivity.this));
 
+        // targetSdk 35 draws edge-to-edge: keep the toolbar below the status bar and the
+        // settings list clear of the navigation bar.
+        WindowInsetsHelper.padTop(binding.toolbar);
+        WindowInsetsHelper.padBottom(binding.settingsWrapper);
+
         getSupportFragmentManager().beginTransaction().replace(binding.settingsWrapper.getId(), new SettingsFragment()).commit();
 
     }

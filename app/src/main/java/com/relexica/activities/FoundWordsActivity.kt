@@ -39,6 +39,9 @@ class FoundWordsActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        com.relexica.WindowInsetsHelper.padTop(binding.toolbar)
+        com.relexica.WindowInsetsHelper.padBottom(binding.foundWordsList)
+
         binding.language.adapter = CustomTextArrayAdapter(this, languages) { LanguageLabel.getLabel(this, it) }
         binding.language.setSelection(languages.indexOf(selectedLanguage))
 

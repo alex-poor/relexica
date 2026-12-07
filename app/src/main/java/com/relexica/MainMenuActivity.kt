@@ -43,6 +43,10 @@ class MainMenuActivity : AppCompatActivity() {
 
     private var state by mutableStateOf(MenuState())
 
+    /** The "theme" preference value this activity was built with, so a change made in
+     *  Settings (e.g. light→dark) can be detected on return and the screen rebuilt. */
+    private var appliedTheme: String? = null
+
     private data class MenuState(
         val bestScore: Int = 0,
         val gameModeLabel: String = "",
@@ -55,6 +59,7 @@ class MainMenuActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        appliedTheme = currentThemePref()
         // Hand the native p2p stack Android's Context at startup (no-op if the
         // library is unavailable). The match flow calls joinMatch() when needed.
         com.relexica.net.RelexicaNet.init(this)
@@ -81,7 +86,7 @@ class MainMenuActivity : AppCompatActivity() {
                     onHighScores = { startActivity(Intent(this, HighScoresActivity::class.java)) },
                     onAbout = {
                         startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/lexica/lexica"))
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alex-poor/relexica"))
                         )
                     },
                 )
@@ -92,8 +97,20 @@ class MainMenuActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The Compose theme is read once when the content is set, but this activity stays
+        // in the back stack while Settings changes the theme. Rebuild if it changed so the
+        // home screen (and its edge-to-edge system-bar colours) follow the new theme.
+        if (appliedTheme != null && appliedTheme != currentThemePref()) {
+            recreate()
+            return
+        }
         load()
     }
+
+    private fun currentThemePref(): String =
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+            .getString(ThemeManager.PREFERENCE_NAME, ThemeManager.THEME_LIGHT)
+            ?: ThemeManager.THEME_LIGHT
 
     private fun startNewGame() {
         val mode = state.gameMode ?: return

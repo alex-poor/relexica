@@ -3,42 +3,65 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
-	<ListPreference
-		android:key="theme"
-		android:title="@string/pref_theme"
-		app:useSimpleSummaryProvider="true"
-		android:entries="@array/theme_choices_entries"
-		android:entryValues="@array/theme_choices_entryvalues"
-		android:defaultValue="light"
-		android:dialogTitle="@string/pref_theme_dialog"
-		android:iconSpaceReserved="false"
-	/>
+	<PreferenceCategory
+		android:title="@string/pref_category_appearance"
+		app:iconSpaceReserved="false">
 
-	<Preference
-		android:key="appLanguage"
-		android:title="@string/pref_app_language"
-		android:summary="@string/pref_app_language_summary"
-		android:iconSpaceReserved="false" />
+		<ListPreference
+			android:key="theme"
+			android:title="@string/pref_theme"
+			app:useSimpleSummaryProvider="true"
+			android:entries="@array/theme_choices_entries"
+			android:entryValues="@array/theme_choices_entryvalues"
+			android:defaultValue="light"
+			android:dialogTitle="@string/pref_theme_dialog"
+			android:iconSpaceReserved="false" />
 
-	<CheckBoxPreference
-		android:iconSpaceReserved="false"
-		android:key="soundsEnabled"
-		android:title="@string/pref_sounds" />
+	</PreferenceCategory>
 
-	<!-- The default value of "duckduckgo" is a legacy option which means "Online source" -->
-	<ListPreference
-		android:key="definitionProvider"
-		android:title="@string/pref_definitionProvider"
-		android:summary="@string/pref_definitionProvider_summary"
-		android:entries="@array/definition_provider_choices_entries"
-		android:entryValues="@array/definition_provider_choices_entryvalues"
-		android:defaultValue="duckduckgo"
-		android:dialogTitle="@string/pref_definitionProvider_dialog"
-		android:iconSpaceReserved="false"
-	/>
-	<PreferenceScreen
-		android:iconSpaceReserved="false"
-		android:key="resetScores"
-		android:title="@string/pref_resetScores" />
+	<PreferenceCategory
+		android:title="@string/pref_category_language"
+		app:iconSpaceReserved="false">
+
+		<Preference
+			android:key="appLanguage"
+			android:title="@string/pref_app_language"
+			android:summary="@string/pref_app_language_summary"
+			android:iconSpaceReserved="false" />
+
+	</PreferenceCategory>
+
+	<PreferenceCategory
+		android:title="@string/pref_category_gameplay"
+		app:iconSpaceReserved="false">
+
+		<CheckBoxPreference
+			android:iconSpaceReserved="false"
+			android:key="soundsEnabled"
+			android:title="@string/pref_sounds" />
+
+		<!-- The default value of "duckduckgo" is a legacy option which means "Online source" -->
+		<ListPreference
+			android:key="definitionProvider"
+			android:title="@string/pref_definitionProvider"
+			android:summary="@string/pref_definitionProvider_summary"
+			android:entries="@array/definition_provider_choices_entries"
+			android:entryValues="@array/definition_provider_choices_entryvalues"
+			android:defaultValue="duckduckgo"
+			android:dialogTitle="@string/pref_definitionProvider_dialog"
+			android:iconSpaceReserved="false" />
+
+	</PreferenceCategory>
+
+	<PreferenceCategory
+		android:title="@string/pref_category_data"
+		app:iconSpaceReserved="false">
+
+		<Preference
+			android:iconSpaceReserved="false"
+			android:key="resetScores"
+			android:title="@string/pref_resetScores" />
+
+	</PreferenceCategory>
 
 </PreferenceScreen>

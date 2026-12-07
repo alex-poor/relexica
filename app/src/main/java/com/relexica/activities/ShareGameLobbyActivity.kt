@@ -34,6 +34,9 @@ class ShareGameLobbyActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        com.relexica.WindowInsetsHelper.padTop(binding.toolbar)
+        com.relexica.WindowInsetsHelper.padBottom(binding.startGame)
+
         // Will re-enable once we have parsed the Uri, ensured an appropriate game mode exists in DB, etc.
         binding.startGame.isEnabled = false
 
